@@ -1,42 +1,92 @@
 <?php
-// Lightweight form handler for Rumahweb hosting (saves feedback & work inquiries to messages.json)
+declare(strict_types=1);
+
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-    // Silent honeypot check for spam bots
+    // Reject oversized payloads
+    $contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
+    if ($contentLength > 4096) {
+        http_response_code(413);
+        echo json_encode(['ok' => false, 'error' => 'Payload too large']);
+        exit;
+    }
+
+    // Silent honeypot trap for automated spam bots
     if (trim((string)($_POST['website'] ?? '')) !== '') {
         echo json_encode(['ok' => true]);
         exit;
     }
 
-    $track = isset($_POST['track']) && $_POST['track'] === 'work' ? 'WORK' : 'HOBBY';
-    $sender = trim(strip_tags($_POST['sender'] ?? ''));
-    $message = trim(strip_tags($_POST['message'] ?? ''));
+    // Lightweight per-IP cooldown (5s) to prevent POST spam floods
+    $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+    $rateFile = rtrim(sys_get_temp_dir(), '/\\') . '/onlyven_rl_' . substr($ipHash, 0, 24) . '.txt';
+    $now = time();
+    if (is_file($rateFile)) {
+        $lastTs = (int)@file_get_contents($rateFile);
+        if ($lastTs > 0 && ($now - $lastTs) < 5) {
+            http_response_code(429);
+            echo json_encode(['ok' => false, 'error' => 'Please wait a few seconds before sending again.']);
+            exit;
+        }
+    }
+    @file_put_contents($rateFile, (string)$now, LOCK_EX);
+
+    $clean = static function (string $val, int $max): string {
+        $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', strip_tags(trim($val)));
+        if ($s === null) {
+            $s = '';
+        }
+        return function_exists('mb_substr')
+            ? mb_substr($s, 0, $max, 'UTF-8')
+            : substr($s, 0, $max);
+    };
+
+    $track = (isset($_POST['track']) && $_POST['track'] === 'work') ? 'WORK' : 'HOBBY';
+    $sender = $clean((string)($_POST['sender'] ?? ''), 60);
+    $message = $clean((string)($_POST['message'] ?? ''), 600);
 
     if ($sender === '' || $message === '') {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => 'Missing fields']);
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'Please enter your contact and message.']);
         exit;
     }
 
-    $entry = [
-        'time' => gmdate('Y-m-d H:i:s') . ' UTC',
-        'track' => $track,
-        'sender' => mb_substr($sender, 0, 60),
-        'message' => mb_substr($message, 0, 600),
-    ];
-
     $file = __DIR__ . '/messages.json';
     $list = [];
-    if (file_exists($file)) {
-        $decoded = json_decode(file_get_contents($file), true);
+    if (is_file($file)) {
+        $raw = @file_get_contents($file);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
         if (is_array($decoded)) {
             $list = $decoded;
         }
     }
-    array_unshift($list, $entry);
+
+    array_unshift($list, [
+        'time'    => gmdate('Y-m-d H:i:s') . ' UTC',
+        'track'   => $track,
+        'sender'  => $sender,
+        'message' => $message,
+    ]);
+
     $list = array_slice($list, 0, 100);
-    @file_put_contents($file, json_encode($list, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    $written = @file_put_contents(
+        $file,
+        json_encode($list, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP),
+        LOCK_EX
+    );
+
+    if ($written === false) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Storage write failed']);
+        exit;
+    }
 
     echo json_encode(['ok' => true]);
     exit;
@@ -47,50 +97,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>onlyven.click — Hobby &amp; Work | Treven</title>
-  <meta name="description" content="Personal index of Treven (@trvn___). Two sides: free web apps & browser mini-games on the Hobby side, and paid commercial web apps on the Work side." />
-  <meta property="og:title" content="onlyven.click — Hobby & Work | Treven" />
-  <meta property="og:description" content="Free web apps & mini-games (Hobby) alongside paid commercial software (Work)." />
+  <title>ONLYVEN // APPS &amp; UTILITIES — Treven</title>
+  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, CourtGW, and Minigame. Work: StockGW, ResiGW, and custom web utilities." />
+  <meta property="og:title" content="ONLYVEN // APPS & UTILITIES" />
+  <meta property="og:description" content="Hobby web apps & browser mini-games on the left; paid commercial software & custom utilities on the right." />
   <meta property="og:url" content="https://onlyven.click/" />
   <meta property="og:type" content="website" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E0E10'/%3E%3Crect x='7' y='7' width='8' height='18' fill='%2310B981'/%3E%3Crect x='17' y='7' width='8' height='18' fill='%23FF4D00'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0C0E'/%3E%3Ccircle cx='11' cy='16' r='4' fill='%2310B981'/%3E%3Ccircle cx='21' cy='16' r='4' fill='%23FF4D00'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #F4F3EF;
-      --bg-elev: #ECEAE3;
-      --surface: #FFFFFF;
-      --surface-2: #F9F8F5;
-      --ink: #111111;
-      --ink-muted: #5A5955;
-      --border: #D6D4CC;
-      --border-strong: #111111;
-      --accent: #FF4D00;
-      --accent-ink: #FFFFFF;
-      --cobalt: #0055FF;
-      --emerald: #0E9F6E;
-      --shadow-hard: 4px 4px 0px #111111;
-      --radius: 4px;
+      --bg: #F6F6F3;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #FFFFFF;
+      --surface-sub: #F0EFEA;
+      --ink: #111215;
+      --ink-muted: #5C606A;
+      --border: #DCDAD2;
+      --border-strong: #B8B5AA;
+      --hobby: #0D9488;
+      --work: #EA580C;
+      --dot-rgb: 17, 18, 21;
+      --dot-active-rgb: 234, 88, 12;
+      --radius: 8px;
       --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
 
     [data-theme="dark"] {
-      --bg: #0E0E10;
-      --bg-elev: #151518;
-      --surface: #18181C;
-      --surface-2: #1F1F24;
-      --ink: #ECECE8;
-      --ink-muted: #8E8E93;
-      --border: #2A2A30;
-      --border-strong: #3E3E46;
-      --accent: #FF4D00;
-      --accent-ink: #FFFFFF;
-      --cobalt: #3B82F6;
-      --emerald: #10B981;
-      --shadow-hard: 4px 4px 0px #000000;
+      --bg: #0B0C0E;
+      --surface: rgba(18, 20, 24, 0.86);
+      --surface-solid: #121418;
+      --surface-sub: #181B20;
+      --ink: #F1F2F4;
+      --ink-muted: #8E94A0;
+      --border: #232730;
+      --border-strong: #343A46;
+      --hobby: #10B981;
+      --work: #FF5500;
+      --dot-rgb: 241, 242, 244;
+      --dot-active-rgb: 255, 85, 0;
     }
 
     *, *::before, *::after {
@@ -113,9 +161,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       touch-action: manipulation;
     }
 
+    /* Interactive Cursor & Click-Ripple Dotted Background */
+    #dotCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+    }
+
     .wrap {
       width: 100%;
-      max-width: 1220px;
+      max-width: 1200px;
       margin: 0 auto;
       padding-left: 16px;
       padding-right: 16px;
@@ -127,12 +190,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       }
     }
 
-    /* Sticky Topbar */
+    /* Top Navigation */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 100;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
@@ -141,59 +204,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 56px;
-      gap: 8px;
-    }
-    @media (min-width: 768px) {
-      .topbar-inner {
-        height: 64px;
-      }
+      height: 58px;
+      gap: 10px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       text-decoration: none;
       color: var(--ink);
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       white-space: nowrap;
     }
-    .brand:hover {
-      color: var(--accent);
-    }
-    .status-dot {
+    .brand-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--emerald) 22%, transparent);
-      flex-shrink: 0;
+      background: var(--hobby);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--hobby) 22%, transparent);
     }
 
-    .nav-controls {
+    .nav-actions {
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    @media (min-width: 640px) {
-      .nav-controls {
-        gap: 8px;
-      }
-    }
-
-    .ctrl-pill {
+    .pill-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       height: 32px;
-      padding: 0 9px;
-      background: var(--surface);
+      padding: 0 10px;
+      background: var(--surface-solid);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 6px;
       color: var(--ink);
       font-family: var(--font-mono);
       font-size: 11px;
@@ -202,87 +250,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       cursor: pointer;
       white-space: nowrap;
       transition: border-color 0.15s ease;
-      user-select: none;
     }
-    .ctrl-pill:hover {
-      border-color: var(--accent);
+    .pill-btn:hover {
+      border-color: var(--border-strong);
     }
-
-    .ig-pill {
+    .ig-link {
       display: none;
     }
-    @media (min-width: 680px) {
-      .ig-pill {
+    @media (min-width: 640px) {
+      .ig-link {
         display: inline-flex;
       }
     }
 
-    .sfx-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-      margin-right: 5px;
-    }
-    .sfx-off .sfx-dot {
-      background: var(--ink-muted);
-      opacity: 0.45;
-    }
-    .sfx-label-full {
-      display: none;
-    }
-    @media (min-width: 520px) {
-      .sfx-label-short {
-        display: none;
-      }
-      .sfx-label-full {
-        display: inline;
-      }
-    }
-
-    .lang-switch {
+    .lang-group {
       display: inline-flex;
-      align-items: center;
       height: 32px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
       padding: 2px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 6px;
     }
     .lang-btn {
       height: 26px;
       padding: 0 7px;
       border: none;
+      border-radius: 4px;
       background: transparent;
       color: var(--ink-muted);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
-      border-radius: 2px;
       cursor: pointer;
     }
     .lang-btn.active {
-      background: var(--accent);
-      color: var(--accent-ink);
+      background: var(--ink);
+      color: var(--bg);
     }
 
-    /* Hero Header */
+    /* Header / Filter Bar */
     .hero {
-      padding: 28px 0 22px;
-      border-bottom: 1px solid var(--border);
+      padding: 30px 0 22px;
     }
     @media (min-width: 768px) {
       .hero {
-        padding: 40px 0 28px;
+        padding: 40px 0 26px;
       }
     }
-    .hero-top {
+    .hero-row {
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
-    @media (min-width: 860px) {
-      .hero-top {
+    @media (min-width: 840px) {
+      .hero-row {
         flex-direction: row;
         align-items: flex-end;
         justify-content: space-between;
@@ -297,31 +318,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       margin-bottom: 6px;
     }
     .hero-title {
-      font-size: clamp(1.65rem, 4vw, 2.5rem);
+      font-size: clamp(1.6rem, 3.6vw, 2.3rem);
       font-weight: 700;
       letter-spacing: -0.03em;
-      line-height: 1.12;
+      line-height: 1.15;
     }
     .hero-sub {
       margin-top: 8px;
-      max-width: 620px;
+      max-width: 580px;
       font-size: 14px;
       line-height: 1.55;
       color: var(--ink-muted);
     }
 
-    /* Side Filter / View Switcher */
-    .side-tabs {
+    .filter-tabs {
       display: inline-flex;
       flex-wrap: wrap;
       gap: 6px;
     }
-    .side-tab {
-      height: 36px;
+    .filter-tab {
+      height: 34px;
       padding: 0 12px;
-      background: var(--surface);
+      background: var(--surface-solid);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 6px;
       color: var(--ink-muted);
       font-family: var(--font-mono);
       font-size: 11px;
@@ -329,74 +349,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .side-tab:hover {
-      border-color: var(--ink);
+    .filter-tab:hover {
       color: var(--ink);
+      border-color: var(--border-strong);
     }
-    .side-tab.active {
+    .filter-tab.active {
       background: var(--ink);
       border-color: var(--ink);
       color: var(--bg);
     }
-    .side-tab[data-filter="hobby"].active {
-      background: var(--emerald);
-      border-color: var(--emerald);
+    .filter-tab[data-view="hobby"].active {
+      background: var(--hobby);
+      border-color: var(--hobby);
       color: #FFFFFF;
     }
-    .side-tab[data-filter="work"].active {
-      background: var(--accent);
-      border-color: var(--accent);
+    .filter-tab[data-view="work"].active {
+      background: var(--work);
+      border-color: var(--work);
       color: #FFFFFF;
     }
 
-    /* Two-Sided Dual Workbench */
-    .dual-section {
-      padding: 24px 0 40px;
-      border-bottom: 1px solid var(--border);
+    /* Two-Sided Grid (Left: Hobby, Right: Work) */
+    .split-section {
+      padding: 8px 0 40px;
     }
-    .dual-grid {
+    .split-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 20px;
       align-items: start;
     }
     @media (min-width: 920px) {
-      .dual-grid {
+      .split-grid {
         grid-template-columns: 1fr 1fr;
         gap: 24px;
       }
-      .dual-grid.single-col {
+      .split-grid.single {
         grid-template-columns: 1fr;
-        max-width: 780px;
+        max-width: 740px;
       }
     }
 
-    .side-column {
+    .col-panel {
       background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
     @media (min-width: 768px) {
-      .side-column {
+      .col-panel {
         padding: 22px;
       }
     }
-    .side-column.hidden {
+    .col-panel.hidden {
       display: none;
     }
 
-    .side-column.hobby-col {
-      border-top: 4px solid var(--emerald);
-    }
-    .side-column.work-col {
-      border-top: 4px solid var(--accent);
-    }
-
-    .side-header {
+    .col-head {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
@@ -404,202 +418,291 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
-    .side-kicker {
+    .col-kicker {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.06em;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
-    .hobby-col .side-kicker {
-      color: var(--emerald);
-    }
-    .work-col .side-kicker {
-      color: var(--accent);
-    }
-    .side-title {
-      font-size: 1.35rem;
+    .hobby-panel .col-kicker { color: var(--hobby); }
+    .work-panel .col-kicker { color: var(--work); }
+
+    .col-title {
+      font-size: 1.3rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
-    .side-desc {
+    .col-sub {
       font-size: 13px;
       color: var(--ink-muted);
-      margin-top: 3px;
-      line-height: 1.45;
+      margin-top: 2px;
     }
-    .side-pill {
+    .col-badge {
       padding: 4px 8px;
-      border-radius: 2px;
+      border-radius: 4px;
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 700;
       white-space: nowrap;
-      flex-shrink: 0;
     }
-    .pill-free {
-      background: color-mix(in srgb, var(--emerald) 16%, transparent);
-      border: 1px solid var(--emerald);
-      color: var(--emerald);
+    .badge-hobby {
+      background: color-mix(in srgb, var(--hobby) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--hobby) 45%, transparent);
+      color: var(--hobby);
     }
-    .pill-paid {
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      border: 1px solid var(--accent);
-      color: var(--accent);
+    .badge-work {
+      background: color-mix(in srgb, var(--work) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--work) 45%, transparent);
+      color: var(--work);
     }
 
-    /* Project Entry Cards */
-    .entry-list {
+    /* App Cards */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .app-card {
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      transition: border-color 0.15s ease;
     }
-    .entry-card {
-      padding: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.15s ease, transform 0.12s ease;
-    }
-    .hobby-col .entry-card:hover {
-      border-color: var(--emerald);
-    }
-    .work-col .entry-card:hover {
-      border-color: var(--accent);
-    }
-    .entry-card.featured {
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-hard);
-    }
+    .hobby-panel .app-card:hover { border-color: color-mix(in srgb, var(--hobby) 55%, var(--border)); }
+    .work-panel .app-card:hover { border-color: color-mix(in srgb, var(--work) 55%, var(--border)); }
 
-    .entry-top {
+    .card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .entry-name {
+    .card-name {
       font-size: 15px;
       font-weight: 700;
       color: var(--ink);
     }
-    .entry-tag {
+    .card-tag {
       font-family: var(--font-mono);
       font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 2px;
-      background: var(--bg-elev);
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--surface-sub);
       border: 1px solid var(--border);
       color: var(--ink-muted);
       white-space: nowrap;
     }
-    .hobby-col .entry-tag.highlight {
-      border-color: var(--emerald);
-      color: var(--emerald);
+    .card-tag.soon-tag {
+      border-color: color-mix(in srgb, var(--hobby) 45%, var(--border));
+      color: var(--hobby);
     }
-    .work-col .entry-tag.highlight {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .entry-body {
+    .card-desc {
       font-size: 13px;
       line-height: 1.5;
       color: var(--ink-muted);
     }
 
-    .entry-foot {
+    /* Interactive Mini Tester Box inside Cards */
+    .tester-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .tester-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink-muted);
+      font-size: 10px;
+    }
+    .tester-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 2px;
+    }
+    .tester-readout {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .tester-subdivider {
+      border-top: 1px dashed var(--border);
       padding-top: 8px;
+      margin-top: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .gear-explain {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+    .mini-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .mini-btn:hover { opacity: 0.85; }
+    .mini-btn.hobby-accent {
+      background: var(--hobby);
+      border-color: var(--hobby);
+      color: #FFFFFF;
+    }
+    .mini-btn.work-accent {
+      background: var(--work);
+      border-color: var(--work);
+      color: #FFFFFF;
+    }
+    .mini-btn.chip-on {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg);
+    }
+
+    /* Mini Sawit 5x3 Grid */
+    .mini-sawit-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      max-width: 210px;
+    }
+    .ms-cell {
+      height: 28px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ms-cell.open {
+      background: var(--bg);
+      border-color: var(--border);
+      cursor: default;
+    }
+    .ms-cell.boom {
+      background: var(--work);
+      border-color: var(--work);
+      color: #FFFFFF;
+    }
+
+    /* Card Footer */
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
       border-top: 1px dashed var(--border);
     }
-    .entry-stack {
+    .card-stack {
       font-family: var(--font-mono);
       font-size: 10px;
       color: var(--ink-muted);
     }
-    .entry-link {
+    .card-cta {
       display: inline-flex;
       align-items: center;
       gap: 4px;
       padding: 5px 10px;
-      border-radius: 2px;
+      border-radius: 5px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
       text-decoration: none;
-      transition: opacity 0.15s ease;
     }
-    .entry-link:hover {
-      opacity: 0.88;
-    }
-    .link-hobby {
-      background: var(--emerald);
+    .cta-hobby {
+      background: var(--hobby);
       color: #FFFFFF;
     }
-    .link-work {
-      background: var(--accent);
+    .cta-work {
+      background: var(--work);
       color: #FFFFFF;
     }
-    .link-ghost {
-      background: var(--surface);
+    .cta-neutral {
+      background: var(--surface-sub);
       border: 1px solid var(--border);
       color: var(--ink);
     }
+    .cta-soon {
+      background: var(--surface-sub);
+      border: 1px dashed var(--border-strong);
+      color: var(--ink-muted);
+      cursor: default;
+      user-select: none;
+    }
 
     /* Direct Note / Inquiry Box */
-    .note-section {
-      padding: 28px 0 36px;
-      border-bottom: 1px solid var(--border);
+    .inquiry-section {
+      padding-bottom: 38px;
     }
-    .note-box {
+    .inquiry-box {
       background: var(--surface);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
+      border-radius: 10px;
+      padding: 20px;
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
     }
     @media (min-width: 820px) {
-      .note-box {
+      .inquiry-box {
         grid-template-columns: 0.85fr 1.15fr;
         align-items: center;
-        padding: 22px;
+        padding: 24px;
       }
     }
-    .note-form {
+    .inquiry-form {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .form-row {
       display: grid;
-      grid-template-columns: 120px 1fr;
+      grid-template-columns: 124px 1fr;
       gap: 8px;
     }
     .field-input, .field-select {
       height: 38px;
       padding: 0 10px;
-      background: var(--surface-2);
+      background: var(--surface-solid);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 6px;
       color: var(--ink);
       font-family: var(--font-mono);
       font-size: 12px;
       outline: none;
     }
     .field-input:focus, .field-select:focus {
-      border-color: var(--accent);
+      border-color: var(--border-strong);
     }
     .hp-field {
       position: absolute;
@@ -611,16 +714,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       display: flex;
       gap: 8px;
     }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .send-btn {
       height: 38px;
       padding: 0 16px;
-      background: var(--accent);
-      border: 1px solid var(--accent);
-      border-radius: var(--radius);
-      color: #FFFFFF;
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      color: var(--bg);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
@@ -630,37 +730,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     .form-status {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--emerald);
+      color: var(--hobby);
       min-height: 16px;
     }
 
-    /* =========================================
-       WALKING PIXEL DUCK PET LANE (FIXED NO-CLIP)
-       ========================================= */
+    /* Walking Pixel Duck Pet Patrol Lane (No Cutoff) */
     .duck-lane {
       position: relative;
       width: 100%;
-      height: 74px;
-      background: var(--surface-2);
+      height: 68px;
+      border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface-solid) 72%, transparent);
       overflow: hidden;
-    }
-    .duck-lane-tag {
-      position: absolute;
-      right: 16px;
-      top: 10px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--ink-muted);
-      pointer-events: none;
-      opacity: 0.7;
     }
     .duck-pet {
       position: absolute;
       bottom: 8px;
       left: 0;
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
@@ -670,20 +759,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       width: 100%;
       height: 100%;
       display: block;
-      transition: transform 0.15s ease;
     }
     .duck-pet.flip svg {
       transform: scaleX(-1);
     }
     .duck-bubble {
       position: absolute;
-      bottom: 40px;
+      bottom: 38px;
       left: 50%;
       transform: translateX(-50%);
       padding: 2px 6px;
       background: var(--ink);
       color: var(--bg);
-      border-radius: 2px;
+      border-radius: 3px;
       font-family: var(--font-mono);
       font-size: 9px;
       font-weight: 700;
@@ -698,7 +786,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
 
     /* Footer */
     .footer {
-      padding: 24px 0 34px;
+      padding: 22px 0 32px;
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--ink-muted);
@@ -726,506 +814,865 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       font-weight: 700;
     }
     .footer-links a:hover {
-      color: var(--accent);
+      color: var(--work);
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a href="./" class="brand" onclick="playSfx(520, 0.025)">
-        <span class="status-dot"></span>
-        <span>ONLYVEN.CLICK</span>
-      </a>
+  <canvas id="dotCanvas" aria-hidden="true"></canvas>
 
-      <div class="nav-controls">
-        <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" class="ctrl-pill ig-pill" onclick="playSfx(520, 0.025)">
-          IG @trvn___ ↗
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a href="./" class="brand">
+          <span class="brand-dot"></span>
+          <span>ONLYVEN // APPS &amp; UTILITIES</span>
         </a>
 
-        <button type="button" class="ctrl-pill" id="sfxToggle" aria-label="Toggle Sound Effects">
-          <span class="sfx-dot"></span>
-          <span class="sfx-label-short" id="sfxShort">SFX</span>
-          <span class="sfx-label-full" id="sfxFull">SFX: ON</span>
-        </button>
+        <div class="nav-actions">
+          <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" class="pill-btn ig-link">
+            @trvn___ ↗
+          </a>
 
-        <div class="lang-switch" role="group" aria-label="Language Switcher">
-          <button type="button" class="lang-btn active" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="id">ID</button>
-        </div>
-
-        <button type="button" class="ctrl-pill" id="themeToggle" aria-label="Toggle Color Theme">☀/☾</button>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <!-- Hero & View Filter -->
-    <section class="hero">
-      <div class="wrap hero-top">
-        <div>
-          <div class="eyebrow" data-i18n="hero.eyebrow">TREVEN // INDEX</div>
-          <h1 class="hero-title" data-i18n="hero.title">Two Sides: Hobby &amp; Work</h1>
-          <p class="hero-sub" data-i18n="hero.sub">
-            Free browser mini-games and personal web tools on one side; paid commercial software and seller utilities on the other.
-          </p>
-        </div>
-
-        <div class="side-tabs" role="tablist" aria-label="Filter Hobby or Work">
-          <button type="button" class="side-tab active" data-filter="both" data-i18n="filter.both">SPLIT VIEW (BOTH)</button>
-          <button type="button" class="side-tab" data-filter="hobby" data-i18n="filter.hobby">HOBBY (FREE)</button>
-          <button type="button" class="side-tab" data-filter="work" data-i18n="filter.work">WORK (PAID)</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Two-Sided Dual Workbench -->
-    <section class="dual-section">
-      <div class="wrap">
-        <div class="dual-grid" id="dualGrid">
-          <!-- =================================================
-               LEFT SIDE: HOBBY (FREE APPS, WEB & MINI-GAMES)
-               ================================================= -->
-          <div class="side-column hobby-col" id="colHobby">
-            <div class="side-header">
-              <div>
-                <div class="side-kicker" data-i18n="hobby.kicker">SIDE 01 // HOBBY</div>
-                <h2 class="side-title" data-i18n="hobby.title">Free Apps &amp; Web</h2>
-                <p class="side-desc" data-i18n="hobby.desc">Browser mini-games, sports utilities, and free web tools built for fun.</p>
-              </div>
-              <span class="side-pill pill-free" data-i18n="hobby.badge">100% FREE</span>
-            </div>
-
-            <div class="entry-list">
-              <!-- Featured Mini-Game Hub -->
-              <article class="entry-card featured">
-                <div class="entry-top">
-                  <h3 class="entry-name">Sawit Sweeper &amp; Ballistic Range</h3>
-                  <span class="entry-tag highlight" data-i18n="tag.playable">PLAY IN BROWSER</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.minigameDesc">
-                  Oil palm minesweeper (Seedling to Estate) plus a shooting range featuring 8-round auto-reload, LMG stress mode with destructible walls, and live leaderboards.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">HTML5 CANVAS · WEB AUDIO · PHP</span>
-                  <a href="minigame/" class="entry-link link-hobby" onclick="playSfx(680, 0.03)" data-i18n="cta.launchGame">Launch /minigame →</a>
-                </div>
-              </article>
-
-              <!-- Smash Kuy -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">Smash Kuy</h3>
-                  <span class="entry-tag" data-i18n="tag.freeApp">FREE WEB APP</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.smashDesc">
-                  Cross-platform badminton match point counter, balanced multi-court player rotation generator (3 to 6 courts), and racket weight/string tension guide.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">BADMINTON · ROTATION · SCOREBOARD</span>
-                  <a href="#feedback" class="entry-link link-ghost" onclick="selectTrack('hobby')" data-i18n="cta.requestLink">Request Access</a>
-                </div>
-              </article>
-
-              <!-- Pup -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">Pup</h3>
-                  <span class="entry-tag" data-i18n="tag.freePwa">FREE PWA</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.pupDesc">
-                  Mobile-first progressive web app with daily logging, dietary feedback, global chat, follower graph, direct messages, and a Trophy Room achievement tracker.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">REACT · FIREBASE · VERCEL</span>
-                  <a href="https://pup-brown.vercel.app" target="_blank" rel="noopener noreferrer" class="entry-link link-hobby" onclick="playSfx(640, 0.03)" data-i18n="cta.openApp">Open App ↗</a>
-                </div>
-              </article>
-            </div>
+          <div class="lang-group" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="id">ID</button>
           </div>
 
-          <!-- =================================================
-               RIGHT SIDE: WORK (PAID APPS & DIGITAL UTILITIES)
-               ================================================= -->
-          <div class="side-column work-col" id="colWork">
-            <div class="side-header">
-              <div>
-                <div class="side-kicker" data-i18n="work.kicker">SIDE 02 // WORK</div>
-                <h2 class="side-title" data-i18n="work.title">Paid Apps &amp; Utilities</h2>
-                <p class="side-desc" data-i18n="work.desc">Commercial SaaS tools and paid web utilities for online sellers and businesses.</p>
-              </div>
-              <span class="side-pill pill-paid" data-i18n="work.badge">PAID / COMMERCIAL</span>
-            </div>
-
-            <div class="entry-list">
-              <!-- ResiGW -->
-              <article class="entry-card featured">
-                <div class="entry-top">
-                  <h3 class="entry-name">ResiGW (Resi Recorder)</h3>
-                  <span class="entry-tag highlight" data-i18n="tag.paidSaas">PAID SAAS · TOKEN PLANS</span>
-                </div>
-                <p class="entry-body" data-i18n="work.resiDesc">
-                  Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with direct user Google Drive cloud storage.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">BARCODE + GESTURE · GOOGLE DRIVE</span>
-                  <a href="https://resigw.vercel.app" target="_blank" rel="noopener noreferrer" class="entry-link link-work" onclick="playSfx(640, 0.03)" data-i18n="cta.openApp">Open App ↗</a>
-                </div>
-              </article>
-
-              <!-- StockGW -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">StockGW</h3>
-                  <span class="entry-tag highlight" data-i18n="tag.paidApp">PAID APP · F&amp;B / RETAIL</span>
-                </div>
-                <p class="entry-body" data-i18n="work.stockDesc">
-                  Mobile-first inventory, POS, and HPP cost/margin calculator with g/kg &amp; ml/L auto-deduction, stock opname, expiration tracking, offline sync, and monthly P&amp;L reports.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">INVENTORY · POS · HPP · P&amp;L</span>
-                  <a href="https://stockgw.vercel.app" target="_blank" rel="noopener noreferrer" class="entry-link link-work" onclick="playSfx(640, 0.03)" data-i18n="cta.openApp">Open App ↗</a>
-                </div>
-              </article>
-            </div>
-          </div>
+          <button type="button" class="pill-btn" id="themeToggle" aria-label="Toggle Theme">☀ / ☾</button>
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- Direct Note / Inquiry Box -->
-    <section class="note-section" id="feedback">
-      <div class="wrap">
-        <div class="note-box">
+    <main>
+      <section class="hero">
+        <div class="wrap hero-row">
           <div>
-            <div class="eyebrow" data-i18n="contact.eyebrow">DIRECT LINE</div>
-            <h2 class="side-title" data-i18n="contact.title">Hobby Feedback or Work Inquiry</h2>
-            <p class="side-desc" data-i18n="contact.sub">
-              Pick a side, drop your Instagram handle or email, and leave a message. Or DM directly at @trvn___.
+            <div class="eyebrow" data-i18n="hero.eyebrow">TREVEN // WORKBENCH</div>
+            <h1 class="hero-title" data-i18n="hero.title">Hobby &amp; Work</h1>
+            <p class="hero-sub" data-i18n="hero.sub">
+              Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right. Try the mini-testers right inside each card.
             </p>
           </div>
 
-          <form class="note-form" id="inquiryForm">
-            <input type="text" class="hp-field" id="websiteInput" name="website" tabindex="-1" autocomplete="off" />
-            <div class="form-row">
-              <select class="field-select" id="trackSelect" aria-label="Select Hobby or Work">
-                <option value="hobby" data-i18n="opt.hobby">HOBBY (FREE)</option>
-                <option value="work" data-i18n="opt.work">WORK (PAID)</option>
-              </select>
-              <input type="text" class="field-input" id="senderInput" maxlength="60" placeholder="@instagram / email" required />
+          <div class="filter-tabs" role="tablist">
+            <button type="button" class="filter-tab active" data-view="all" data-i18n="filter.all">ALL (BOTH)</button>
+            <button type="button" class="filter-tab" data-view="hobby" data-i18n="filter.hobby">HOBBY</button>
+            <button type="button" class="filter-tab" data-view="work" data-i18n="filter.work">WORK</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="split-section">
+        <div class="wrap">
+          <div class="split-grid" id="splitGrid">
+            <!-- =========================================
+                 LEFT SIDE: HOBBY (Pup, CourtGW, Minigame)
+                 ========================================= -->
+            <div class="col-panel hobby-panel" id="colHobby">
+              <div class="col-head">
+                <div>
+                  <div class="col-kicker" data-i18n="hobby.kicker">01 // HOBBY</div>
+                  <h2 class="col-title" data-i18n="hobby.title">Free Apps &amp; Web</h2>
+                  <p class="col-sub" data-i18n="hobby.desc">Personal web apps and browser mini-games.</p>
+                </div>
+                <span class="col-badge badge-hobby" data-i18n="hobby.badge">FREE</span>
+              </div>
+
+              <div class="cards">
+                <!-- 1. Pup -->
+                <article class="app-card">
+                  <div class="card-top">
+                    <h3 class="card-name">Pup</h3>
+                    <span class="card-tag">FREE PWA</span>
+                  </div>
+                  <p class="card-desc" data-i18n="pup.desc">
+                    Daily health &amp; habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.
+                  </p>
+                  <!-- Interactive Preview: Pup Quick Log & Streak Tester -->
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>INTERACTIVE PREVIEW // QUICK LOG</span>
+                      <span id="pupStreak">STREAK: 6 DAYS</span>
+                    </div>
+                    <div class="tester-row">
+                      <span class="tester-readout" id="pupReadout">Status: Ready to log today</span>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" class="mini-btn hobby-accent" id="pupLogBtn">+ Log Entry</button>
+                        <button type="button" class="mini-btn" id="pupResetBtn">Reset</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">REACT · FIREBASE · VERCEL</span>
+                    <a href="https://pup-brown.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-hobby" data-i18n="cta.openApp">Open App ↗</a>
+                  </div>
+                </article>
+
+                <!-- 2. CourtGW -->
+                <article class="app-card">
+                  <div class="card-top">
+                    <h3 class="card-name">CourtGW</h3>
+                    <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
+                  </div>
+                  <p class="card-desc" data-i18n="courtgw.desc">
+                    Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) &amp; head-balance guide.
+                  </p>
+                  <!-- Interactive Preview: CourtGW Live Score, 2v2 Rotation & Beginner Racket Spec Tester -->
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>INTERACTIVE TESTER // COURT 01</span>
+                      <span id="courtScore">A: 14 — B: 12</span>
+                    </div>
+                    <div class="tester-row">
+                      <span class="tester-readout" id="courtPair">Treven &amp; Alvin vs Raka &amp; Kevin</span>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" class="mini-btn hobby-accent" id="courtPtBtn">+1 Pt A</button>
+                        <button type="button" class="mini-btn" id="courtShuffleBtn">Shuffle 2v2</button>
+                      </div>
+                    </div>
+
+                    <div class="tester-subdivider">
+                      <div class="tester-row" style="justify-content:flex-start;">
+                        <button type="button" class="mini-btn hobby-accent" data-gear="weight" id="gearWeightBtn">3U vs 4U</button>
+                        <button type="button" class="mini-btn" data-gear="balance" id="gearBalanceBtn">Head-Heavy vs All-Rounder</button>
+                      </div>
+                      <div class="gear-explain" id="gearExplain">
+                        <strong>3U (85–89g):</strong> Heavier frame with more smash momentum, slightly slower swing. <strong>4U (80–84g):</strong> Lighter and quicker for fast defense, net play, and doubles rallies.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">BADMINTON · SCOREBOARD · 2V2</span>
+                    <span class="card-cta cta-soon" data-i18n="cta.comingSoon">Coming Soon</span>
+                  </div>
+                </article>
+
+                <!-- 3. Minigame -->
+                <article class="app-card">
+                  <div class="card-top">
+                    <h3 class="card-name">Minigame</h3>
+                    <span class="card-tag">PLAY IN BROWSER</span>
+                  </div>
+                  <p class="card-desc" data-i18n="minigame.desc">
+                    Sawit Sweeper (Seedling to Estate oil-palm minesweeper) and Ballistic Range (8-round auto-reload + LMG Stress Wall) with live PHP leaderboards.
+                  </p>
+                  <!-- Interactive Preview: Micro Sawit Sweeper 5x3 -->
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>MINI TESTER // SAWIT 5×3</span>
+                      <span id="msStatus">FIND SAFE TILES</span>
+                    </div>
+                    <div class="tester-row">
+                      <div class="mini-sawit-grid" id="miniSawitGrid"></div>
+                      <button type="button" class="mini-btn" id="msResetBtn">New Mini</button>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">HTML5 CANVAS · WEB AUDIO · PHP</span>
+                    <a href="minigame/" class="card-cta cta-hobby" data-i18n="cta.launchGame">Play /minigame →</a>
+                  </div>
+                </article>
+              </div>
             </div>
-            <div class="send-row">
-              <input type="text" class="field-input" style="flex:1;" id="messageInput" maxlength="400" placeholder="Bug report, app access, or work inquiry..." required />
-              <button type="submit" class="btn" data-i18n="contact.send">Send →</button>
+
+            <!-- =========================================
+                 RIGHT SIDE: WORK (StockGW, ResiGW, Custom)
+                 ========================================= -->
+            <div class="col-panel work-panel" id="colWork">
+              <div class="col-head">
+                <div>
+                  <div class="col-kicker" data-i18n="work.kicker">02 // WORK</div>
+                  <h2 class="col-title" data-i18n="work.title">Paid Apps &amp; Utilities</h2>
+                  <p class="col-sub" data-i18n="work.desc">Commercial software and custom browser tools.</p>
+                </div>
+                <span class="col-badge badge-work" data-i18n="work.badge">PAID</span>
+              </div>
+
+              <div class="cards">
+                <!-- 1. StockGW -->
+                <article class="app-card">
+                  <div class="card-top">
+                    <h3 class="card-name">StockGW</h3>
+                    <span class="card-tag">PAID APP · F&amp;B / RETAIL</span>
+                  </div>
+                  <p class="card-desc" data-i18n="stockgw.desc">
+                    Inventory, POS, and HPP cost/margin calculator with recipe auto-deduction (g/kg &amp; ml/L), expiration date tracking, stock opname, offline sync, and monthly P&amp;L reports.
+                  </p>
+                  <!-- Interactive Preview: Recipe Auto-Deduction & Margin Tester -->
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>INTERACTIVE TESTER // RECIPE + HPP</span>
+                      <span id="stockMargin">HPP Rp 6.800 · MARGIN 62%</span>
+                    </div>
+                    <div class="tester-row">
+                      <span class="tester-readout" id="stockLevel">Beans: 1,000g · Milk: 1,000ml</span>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" class="mini-btn work-accent" id="stockSellBtn">Sell 1 Cup</button>
+                        <button type="button" class="mini-btn" id="stockRestockBtn">Restock</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">POS · INVENTORY · HPP · P&amp;L</span>
+                    <a href="https://stockgw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-work" data-i18n="cta.openApp">Open App ↗</a>
+                  </div>
+                </article>
+
+                <!-- 2. ResiGW -->
+                <article class="app-card">
+                  <div class="card-top">
+                    <h3 class="card-name">ResiGW</h3>
+                    <span class="card-tag">PAID SAAS · TOKEN PLANS</span>
+                  </div>
+                  <p class="card-desc" data-i18n="resigw.desc">
+                    Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with offline queuing and Google Drive storage.
+                  </p>
+                  <!-- Interactive Preview: Barcode Scan -> REC -> Thumbs-Up Stop -->
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>INTERACTIVE TESTER // PACKING FLOW</span>
+                      <span id="resiState">IDLE // READY TO SCAN</span>
+                    </div>
+                    <div class="tester-row">
+                      <span class="tester-readout" id="resiLog">No active recording</span>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" class="mini-btn work-accent" id="resiScanBtn">Scan Resi</button>
+                        <button type="button" class="mini-btn" id="resiStopBtn">👍 Stop</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">BARCODE + GESTURE · GOOGLE DRIVE</span>
+                    <a href="https://resigw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-work" data-i18n="cta.openApp">Open App ↗</a>
+                  </div>
+                </article>
+
+                <!-- 3. Custom App / Utility -->
+                <article class="app-card">
+                  <div class="card-top">
+                    <h3 class="card-name" data-i18n="custom.title">Custom App / Utility</h3>
+                    <span class="card-tag">BUILT TO SPEC</span>
+                  </div>
+                  <p class="card-desc" data-i18n="custom.desc">
+                    Need a lightweight POS, stock tracker, barcode workflow, or internal browser tool tailored to your business? Toggle your modules below to draft a spec.
+                  </p>
+                  <!-- Interactive Preview: Custom Stack & Feature Builder -->
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>INTERACTIVE BUILDER // SELECT MODULES</span>
+                      <span id="customCount">2 SELECTED</span>
+                    </div>
+                    <div class="tester-row" id="customChips" style="justify-content:flex-start;">
+                      <button type="button" class="mini-btn chip-on" data-mod="Offline PWA">Offline PWA</button>
+                      <button type="button" class="mini-btn chip-on" data-mod="EN / ID">EN / ID</button>
+                      <button type="button" class="mini-btn" data-mod="Google Drive">Google Drive</button>
+                      <button type="button" class="mini-btn" data-mod="Barcode / QR">Barcode / QR</button>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">REACT · VITE · PHP · FIREBASE</span>
+                    <a href="#feedback" class="card-cta cta-neutral" id="customInquireBtn" data-i18n="cta.inquire">Send Spec →</a>
+                  </div>
+                </article>
+              </div>
             </div>
-            <div class="form-status" id="formStatus"></div>
-          </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Direct Inquiry / Feedback Section -->
+      <section class="inquiry-section" id="feedback">
+        <div class="wrap">
+          <div class="inquiry-box">
+            <div>
+              <div class="eyebrow" data-i18n="contact.eyebrow">DIRECT LINE</div>
+              <h2 class="col-title" data-i18n="contact.title">Hobby Feedback or Work Inquiry</h2>
+              <p class="col-sub" style="margin-top:6px;" data-i18n="contact.sub">
+                Choose Hobby or Work, enter your Instagram handle or email, and leave a message. Or DM @trvn___.
+              </p>
+            </div>
+
+            <form class="inquiry-form" id="inquiryForm">
+              <input type="text" class="hp-field" id="websiteInput" name="website" tabindex="-1" autocomplete="off" />
+              <div class="form-row">
+                <select class="field-select" id="trackSelect" aria-label="Hobby or Work">
+                  <option value="hobby" data-i18n="opt.hobby">HOBBY</option>
+                  <option value="work" data-i18n="opt.work">WORK</option>
+                </select>
+                <input type="text" class="field-input" id="senderInput" maxlength="60" placeholder="@instagram / email" required />
+              </div>
+              <div class="send-row">
+                <input type="text" class="field-input" style="flex:1;" id="messageInput" maxlength="600" placeholder="Write your message..." required />
+                <button type="submit" class="send-btn" data-i18n="contact.send">Send →</button>
+              </div>
+              <div class="form-status" id="formStatus"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Walking Pixel Duck Pet Lane -->
+      <div class="duck-lane" id="duckLane" aria-hidden="true">
+        <div class="duck-pet" id="duckPet" title="Quack">
+          <div class="duck-bubble" id="duckBubble">QUACK!</div>
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="6" y="2" width="5" height="4" fill="#FACC15" />
+            <rect x="3" y="6" width="9" height="5" fill="#FACC15" />
+            <rect x="2" y="7" width="2" height="3" fill="#EAB308" />
+            <rect x="5" y="7" width="4" height="3" fill="#EAB308" />
+            <rect x="9" y="3" width="1" height="1" fill="#111111" />
+            <rect x="11" y="4" width="3" height="2" fill="#FF5500" />
+            <rect x="5" y="11" width="2" height="3" fill="#FF5500" />
+            <rect x="8" y="11" width="2" height="3" fill="#FF5500" />
+          </svg>
         </div>
       </div>
-    </section>
+    </main>
 
-    <!-- Walking Pixel Duck Pet Lane (Fixed Patrol Bounds) -->
-    <div class="duck-lane" id="duckLane" aria-label="Walking Duck Pet">
-      <div class="duck-pet" id="duckPet" title="Tap duck">
-        <div class="duck-bubble" id="duckBubble">QUACK!</div>
-        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="6" y="2" width="5" height="4" fill="#FACC15" />
-          <rect x="3" y="6" width="9" height="5" fill="#FACC15" />
-          <rect x="2" y="7" width="2" height="3" fill="#EAB308" />
-          <rect x="5" y="7" width="4" height="3" fill="#EAB308" />
-          <rect x="9" y="3" width="1" height="1" fill="#111111" />
-          <rect x="11" y="4" width="3" height="2" fill="#FF4D00" />
-          <rect x="5" y="11" width="2" height="3" fill="#FF4D00" />
-          <rect x="8" y="11" width="2" height="3" fill="#FF4D00" />
-        </svg>
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <div>ONLYVEN // APPS &amp; UTILITIES — TREVEN</div>
+        <div class="footer-links">
+          <a href="minigame/">MINIGAME ⌖</a>
+          <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer">INSTAGRAM: @trvn___ ↗</a>
+          <a href="https://github.com/trevenandreas" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        </div>
       </div>
-      <div class="duck-lane-tag">DUCK.SYS // PATROL</div>
-    </div>
-  </main>
-
-  <footer class="footer">
-    <div class="wrap footer-inner">
-      <div>ONLYVEN.CLICK // TREVEN</div>
-      <div class="footer-links">
-        <a href="minigame/" onclick="playSfx(520, 0.025)">MINIGAME ⌖</a>
-        <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" onclick="playSfx(520, 0.025)">INSTAGRAM: @trvn___ ↗</a>
-        <a href="https://github.com/trevenandreas" target="_blank" rel="noopener noreferrer" onclick="playSfx(520, 0.025)">GITHUB ↗</a>
-      </div>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
   <script>
-    /* =========================================
-       1. THEME & SOUND EFFECTS
-       ========================================= */
-    const htmlEl = document.documentElement;
-    const savedTheme = localStorage.getItem('onlyven_theme');
-    if (savedTheme) htmlEl.setAttribute('data-theme', savedTheme);
+    (function () {
+      /* =========================================
+         1. INTERACTIVE CURSOR + CLICK-RIPPLE DOTS
+         ========================================= */
+      const dotCanvas = document.getElementById('dotCanvas');
+      const dCtx = dotCanvas.getContext('2d');
+      let cw = 0, ch = 0;
+      const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
+      const parallax = { x: 0, y: 0 };
+      const ripples = [];
 
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      htmlEl.setAttribute('data-theme', next);
-      localStorage.setItem('onlyven_theme', next);
-      playSfx(440, 0.03);
-    });
-
-    let sfxEnabled = true;
-    let audioCtx = null;
-
-    function playSfx(freq = 520, duration = 0.03, type = 'triangle', gainVal = 0.045) {
-      if (!sfxEnabled) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.42), audioCtx.currentTime + duration);
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-
-    const sfxToggleBtn = document.getElementById('sfxToggle');
-    sfxToggleBtn.addEventListener('click', () => {
-      sfxEnabled = !sfxEnabled;
-      sfxToggleBtn.classList.toggle('sfx-off', !sfxEnabled);
-      document.getElementById('sfxFull').textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
-      if (sfxEnabled) playSfx(680, 0.035);
-    });
-
-    /* =========================================
-       2. BILINGUAL DICTIONARY (EN / ID)
-       ========================================= */
-    const i18n = {
-      en: {
-        'hero.eyebrow': 'TREVEN // INDEX',
-        'hero.title': 'Two Sides: Hobby & Work',
-        'hero.sub': 'Free browser mini-games and personal web tools on one side; paid commercial software and seller utilities on the other.',
-        'filter.both': 'SPLIT VIEW (BOTH)',
-        'filter.hobby': 'HOBBY (FREE)',
-        'filter.work': 'WORK (PAID)',
-        'hobby.kicker': 'SIDE 01 // HOBBY',
-        'hobby.title': 'Free Apps & Web',
-        'hobby.desc': 'Browser mini-games, sports utilities, and free web tools built for fun.',
-        'hobby.badge': '100% FREE',
-        'tag.playable': 'PLAY IN BROWSER',
-        'tag.freeApp': 'FREE WEB APP',
-        'tag.freePwa': 'FREE PWA',
-        'hobby.minigameDesc': 'Oil palm minesweeper (Seedling to Estate) plus a shooting range featuring 8-round auto-reload, LMG stress mode with destructible walls, and live leaderboards.',
-        'hobby.smashDesc': 'Cross-platform badminton match point counter, balanced multi-court player rotation generator (3 to 6 courts), and racket weight/string tension guide.',
-        'hobby.pupDesc': 'Mobile-first progressive web app with daily logging, dietary feedback, global chat, follower graph, direct messages, and a Trophy Room achievement tracker.',
-        'cta.launchGame': 'Launch /minigame →',
-        'cta.requestLink': 'Request Access',
-        'cta.openApp': 'Open App ↗',
-        'work.kicker': 'SIDE 02 // WORK',
-        'work.title': 'Paid Apps & Utilities',
-        'work.desc': 'Commercial SaaS tools and paid web utilities for online sellers and businesses.',
-        'work.badge': 'PAID / COMMERCIAL',
-        'tag.paidSaas': 'PAID SAAS · TOKEN PLANS',
-        'tag.paidApp': 'PAID APP · F&B / RETAIL',
-        'work.resiDesc': 'Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with direct user Google Drive cloud storage.',
-        'work.stockDesc': 'Mobile-first inventory, POS, and HPP cost/margin calculator with g/kg & ml/L auto-deduction, stock opname, expiration tracking, offline sync, and monthly P&L reports.',
-        'contact.eyebrow': 'DIRECT LINE',
-        'contact.title': 'Hobby Feedback or Work Inquiry',
-        'contact.sub': 'Pick a side, drop your Instagram handle or email, and leave a message. Or DM directly at @trvn___.',
-        'opt.hobby': 'HOBBY (FREE)',
-        'opt.work': 'WORK (PAID)',
-        'contact.send': 'Send →'
-      },
-      id: {
-        'hero.eyebrow': 'TREVEN // INDEKS',
-        'hero.title': 'Dua Sisi: Hobi & Kerja',
-        'hero.sub': 'Mini-game browser dan aplikasi web gratis di satu sisi; aplikasi berbayar dan utilitas komersial di sisi lainnya.',
-        'filter.both': 'TAMPILAN GANDA',
-        'filter.hobby': 'HOBI (GRATIS)',
-        'filter.work': 'KERJA (BERBAYAR)',
-        'hobby.kicker': 'SISI 01 // HOBI',
-        'hobby.title': 'Aplikasi & Web Gratis',
-        'hobby.desc': 'Mini-game browser, utilitas olahraga, dan aplikasi web gratis.',
-        'hobby.badge': '100% GRATIS',
-        'tag.playable': 'MAIN DI BROWSER',
-        'tag.freeApp': 'WEB APP GRATIS',
-        'tag.freePwa': 'PWA GRATIS',
-        'hobby.minigameDesc': 'Minesweeper sawit (Seedling hingga Estate) dan arena tembak dengan auto-reload 8 peluru, mode LMG stress wall, serta papan peringkat.',
-        'hobby.smashDesc': 'Penghitung skor badminton, pembagi rotasi pemain multi-lapangan (3–6 lapangan), dan panduan berat raket serta tarikan senar.',
-        'hobby.pupDesc': 'Aplikasi PWA mobile dengan catatan harian, rekomendasi pola makan, chat global, grafik pengikut, pesan langsung, dan Trophy Room.',
-        'cta.launchGame': 'Buka /minigame →',
-        'cta.requestLink': 'Minta Akses',
-        'cta.openApp': 'Buka Aplikasi ↗',
-        'work.kicker': 'SISI 02 // KERJA',
-        'work.title': 'Aplikasi & Utilitas Berbayar',
-        'work.desc': 'SaaS komersial dan aplikasi web berbayar untuk seller dan operasional bisnis.',
-        'work.badge': 'BERBAYAR / KOMERSIAL',
-        'tag.paidSaas': 'SAAS BERBAYAR · PAKET TOKEN',
-        'tag.paidApp': 'APLIKASI BERBAYAR · F&B / RETAIL',
-        'work.resiDesc': 'Perekam video packing dan unboxing retur otomatis lewat scan barcode resi dan gestur jempol, terhubung langsung ke Google Drive pengguna.',
-        'work.stockDesc': 'Sistem stok, POS, dan kalkulator HPP/margin dengan potong resep otomatis (g/kg & ml/L), stok opname, tanggal kedaluwarsa, sinkronisasi offline, dan laporan laba rugi bulanan.',
-        'contact.eyebrow': 'JALUR LANGSUNG',
-        'contact.title': 'Masukan Hobi atau Pertanyaan Kerja',
-        'contact.sub': 'Pilih sisi Hobi atau Kerja, tulis Instagram atau email Anda, lalu kirim pesan. Atau DM langsung ke @trvn___.',
-        'opt.hobby': 'HOBI (GRATIS)',
-        'opt.work': 'KERJA (BERBAYAR)',
-        'contact.send': 'Kirim →'
+      function resizeDots() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        dotCanvas.width = cw * dpr;
+        dotCanvas.height = ch * dpr;
+        dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-    };
 
-    let currentLang = 'en';
-    function switchLang(lang) {
-      currentLang = lang;
-      htmlEl.setAttribute('lang', lang);
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lang === lang);
-      });
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (i18n[lang][key]) el.textContent = i18n[lang][key];
-      });
-      playSfx(600, 0.025);
-    }
-
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchLang(btn.dataset.lang));
-    });
-
-    /* =========================================
-       3. SPLIT VIEW / HOBBY / WORK FILTER
-       ========================================= */
-    const dualGrid = document.getElementById('dualGrid');
-    const colHobby = document.getElementById('colHobby');
-    const colWork = document.getElementById('colWork');
-
-    document.querySelectorAll('.side-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const filter = tab.dataset.filter;
-        document.querySelectorAll('.side-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        if (filter === 'both') {
-          colHobby.classList.remove('hidden');
-          colWork.classList.remove('hidden');
-          dualGrid.classList.remove('single-col');
-        } else if (filter === 'hobby') {
-          colHobby.classList.remove('hidden');
-          colWork.classList.add('hidden');
-          dualGrid.classList.add('single-col');
-        } else {
-          colHobby.classList.add('hidden');
-          colWork.classList.remove('hidden');
-          dualGrid.classList.add('single-col');
+      window.addEventListener('resize', resizeDots);
+      window.addEventListener('mousemove', (e) => {
+        mouse.tx = e.clientX;
+        mouse.ty = e.clientY;
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) {
+          mouse.tx = e.touches[0].clientX;
+          mouse.ty = e.touches[0].clientY;
         }
-        playSfx(540, 0.025);
+      }, { passive: true });
+      window.addEventListener('mouseleave', () => {
+        mouse.tx = -9999;
+        mouse.ty = -9999;
       });
-    });
-
-    function selectTrack(track) {
-      document.getElementById('trackSelect').value = track;
-      playSfx(560, 0.025);
-    }
-
-    /* =========================================
-       4. INQUIRY / FEEDBACK FORM
-       ========================================= */
-    document.getElementById('inquiryForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById('formStatus');
-      const website = document.getElementById('websiteInput').value;
-      const track = document.getElementById('trackSelect').value;
-      const sender = document.getElementById('senderInput').value.trim();
-      const message = document.getElementById('messageInput').value.trim();
-      if (!sender || !message) return;
-
-      const body = new URLSearchParams({
-        inquiry_submit: '1',
-        website,
-        track,
-        sender,
-        message
-      });
-
-      try {
-        const res = await fetch(window.location.pathname, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body
+      window.addEventListener('pointerdown', (e) => {
+        if (ripples.length >= 6) ripples.shift();
+        ripples.push({
+          x: e.clientX,
+          y: e.clientY,
+          start: performance.now(),
+          maxRadius: 290,
+          duration: 780
         });
-        const data = await res.json();
-        if (data && data.ok) {
-          statusEl.textContent = currentLang === 'en'
-            ? 'Sent! Message recorded.'
-            : 'Terkirim! Pesan berhasil dicatat.';
-          document.getElementById('messageInput').value = '';
-          playSfx(740, 0.04);
-          return;
+      }, { passive: true });
+
+      resizeDots();
+
+      function renderDots(now) {
+        mouse.x += (mouse.tx - mouse.x) * 0.16;
+        mouse.y += (mouse.ty - mouse.y) * 0.16;
+
+        if (mouse.x > -1000) {
+          const targetPx = ((mouse.x / Math.max(1, cw)) - 0.5) * -14;
+          const targetPy = ((mouse.y / Math.max(1, ch)) - 0.5) * -14;
+          parallax.x += (targetPx - parallax.x) * 0.08;
+          parallax.y += (targetPy - parallax.y) * 0.08;
+        } else {
+          parallax.x *= 0.94;
+          parallax.y *= 0.94;
         }
-      } catch (err) {}
 
-      statusEl.textContent = currentLang === 'en'
-        ? 'Saved locally — you can also DM @trvn___ on Instagram.'
-        : 'Tersimpan — Anda juga bisa DM langsung ke @trvn___ di Instagram.';
-    });
+        // Advance active click ripples
+        const activeRipples = [];
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          const elapsed = now - rp.start;
+          if (elapsed >= rp.duration) {
+            ripples.splice(i, 1);
+          } else {
+            const p = elapsed / rp.duration;
+            const eased = 1 - Math.pow(1 - p, 3);
+            const fade = (1 - p) * (1 - p);
+            activeRipples.push({
+              x: rp.x,
+              y: rp.y,
+              radius: eased * rp.maxRadius,
+              band: 48,
+              fade
+            });
+          }
+        }
 
-    /* =========================================
-       5. WALKING PIXEL DUCK PET (FIXED BOUNDS)
-       ========================================= */
-    const duckLane = document.getElementById('duckLane');
-    const duckPet = document.getElementById('duckPet');
-    const duckBubble = document.getElementById('duckBubble');
-    let duckX = 12;
-    let duckDir = 1;
-    let duckBob = 0;
-    let bubbleTimer = null;
+        dCtx.clearRect(0, 0, cw, ch);
 
-    function triggerDuckReaction(text = 'QUACK!') {
-      duckBubble.textContent = text;
-      duckBubble.classList.add('show');
-      clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1400);
-    }
+        const styles = getComputedStyle(document.documentElement);
+        const dotRgb = styles.getPropertyValue('--dot-rgb').trim() || '241, 242, 244';
+        const activeRgb = styles.getPropertyValue('--dot-active-rgb').trim() || '255, 85, 0';
 
-    duckPet.addEventListener('click', () => {
-      duckDir *= -1;
-      duckPet.classList.toggle('flip', duckDir < 0);
-      playSfx(620, 0.06, 'sawtooth', 0.04);
-      setTimeout(() => playSfx(520, 0.07, 'sawtooth', 0.035), 65);
-      triggerDuckReaction('QUACK!');
-    });
+        const spacing = 28;
+        const hoverRadius = 140;
+        const hoverRadiusSq = hoverRadius * hoverRadius;
+        const startX = (parallax.x % spacing) - spacing;
+        const startY = (parallax.y % spacing) - spacing;
 
-    let lastTime = performance.now();
-    function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
+        for (let gx = startX; gx < cw + spacing; gx += spacing) {
+          for (let gy = startY; gy < ch + spacing; gy += spacing) {
+            let offsetX = 0;
+            let offsetY = 0;
+            let boost = 0;
 
-      const laneW = duckLane.clientWidth || window.innerWidth;
-      const duckW = duckPet.offsetWidth || 36;
-      const minX = 12;
-      const maxX = Math.max(minX + 20, laneW - duckW - 12);
+            // 1. Cursor hover repulsion
+            const dx = gx - mouse.x;
+            const dy = gy - mouse.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < hoverRadiusSq && distSq > 0.001) {
+              const dist = Math.sqrt(distSq);
+              const t = 1 - dist / hoverRadius;
+              const push = t * 7;
+              offsetX += (dx / dist) * push;
+              offsetY += (dy / dist) * push;
+              boost = Math.max(boost, t);
+            }
 
-      duckX += duckDir * 38 * dt;
-      duckBob += dt * 10;
+            // 2. Click-ripple radial wave
+            for (let rIdx = 0; rIdx < activeRipples.length; rIdx++) {
+              const rp = activeRipples[rIdx];
+              const rdx = gx - rp.x;
+              const rdy = gy - rp.y;
+              const outer = rp.radius + rp.band;
+              if (Math.abs(rdx) > outer || Math.abs(rdy) > outer) continue;
 
-      if (duckX >= maxX) {
-        duckX = maxX;
-        duckDir = -1;
-        duckPet.classList.add('flip');
-      } else if (duckX <= minX) {
-        duckX = minX;
-        duckDir = 1;
-        duckPet.classList.remove('flip');
+              const rDist = Math.sqrt(rdx * rdx + rdy * rdy);
+              const delta = Math.abs(rDist - rp.radius);
+              if (delta < rp.band && rDist > 0.001) {
+                const wave = (1 - delta / rp.band) * rp.fade;
+                const push = wave * 7.5;
+                offsetX += (rdx / rDist) * push;
+                offsetY += (rdy / rDist) * push;
+                boost = Math.max(boost, wave);
+              }
+            }
+
+            if (boost > 0.01) {
+              const r = 1.15 + boost * 1.4;
+              const alpha = Math.min(0.85, 0.18 + boost * 0.6);
+              dCtx.fillStyle = `rgba(${activeRgb}, ${alpha.toFixed(3)})`;
+              dCtx.beginPath();
+              dCtx.arc(gx + offsetX, gy + offsetY, r, 0, Math.PI * 2);
+              dCtx.fill();
+            } else {
+              dCtx.fillStyle = `rgba(${dotRgb}, 0.14)`;
+              dCtx.fillRect(gx - 0.8, gy - 0.8, 1.6, 1.6);
+            }
+          }
+        }
       }
 
-      const hop = Math.abs(Math.sin(duckBob)) * 3;
-      duckPet.style.transform = `translate3d(${duckX.toFixed(1)}px, ${(-hop).toFixed(1)}px, 0)`;
+      /* =========================================
+         2. THEME & BILINGUAL (EN / ID)
+         ========================================= */
+      const htmlEl = document.documentElement;
+      const savedTheme = localStorage.getItem('onlyven_theme');
+      if (savedTheme) htmlEl.setAttribute('data-theme', savedTheme);
 
-      requestAnimationFrame(loop);
-    }
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', next);
+        localStorage.setItem('onlyven_theme', next);
+      });
 
-    requestAnimationFrame(loop);
+      const dict = {
+        en: {
+          'hero.eyebrow': 'TREVEN // WORKBENCH',
+          'hero.title': 'Hobby & Work',
+          'hero.sub': 'Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right. Try the mini-testers right inside each card.',
+          'filter.all': 'ALL (BOTH)',
+          'filter.hobby': 'HOBBY',
+          'filter.work': 'WORK',
+          'hobby.kicker': '01 // HOBBY',
+          'hobby.title': 'Free Apps & Web',
+          'hobby.desc': 'Personal web apps and browser mini-games.',
+          'hobby.badge': 'FREE',
+          'tag.comingSoon': 'COMING SOON',
+          'pup.desc': 'Daily health & habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.',
+          'courtgw.desc': 'Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) & head-balance guide.',
+          'minigame.desc': 'Sawit Sweeper (Seedling to Estate oil-palm minesweeper) and Ballistic Range (8-round auto-reload + LMG Stress Wall) with live PHP leaderboards.',
+          'work.kicker': '02 // WORK',
+          'work.title': 'Paid Apps & Utilities',
+          'work.desc': 'Commercial software and custom browser tools.',
+          'work.badge': 'PAID',
+          'stockgw.desc': 'Inventory, POS, and HPP cost/margin calculator with recipe auto-deduction (g/kg & ml/L), expiration date tracking, stock opname, offline sync, and monthly P&L reports.',
+          'resigw.desc': 'Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with offline queuing and Google Drive storage.',
+          'custom.title': 'Custom App / Utility',
+          'custom.desc': 'Need a lightweight POS, stock tracker, barcode workflow, or internal browser tool tailored to your business? Toggle your modules below to draft a spec.',
+          'cta.openApp': 'Open App ↗',
+          'cta.comingSoon': 'Coming Soon',
+          'cta.launchGame': 'Play /minigame →',
+          'cta.inquire': 'Send Spec →',
+          'contact.eyebrow': 'DIRECT LINE',
+          'contact.title': 'Hobby Feedback or Work Inquiry',
+          'contact.sub': 'Choose Hobby or Work, enter your Instagram handle or email, and leave a message. Or DM @trvn___.',
+          'opt.hobby': 'HOBBY',
+          'opt.work': 'WORK',
+          'contact.send': 'Send →'
+        },
+        id: {
+          'hero.eyebrow': 'TREVEN // WORKBENCH',
+          'hero.title': 'Hobby & Work',
+          'hero.sub': 'Aplikasi web dan mini-game browser gratis di sisi kiri; software komersial berbayar dan utilitas kustom di sisi kanan. Coba mini-tester langsung di tiap kartu.',
+          'filter.all': 'SEMUA (KEDUANYA)',
+          'filter.hobby': 'HOBBY',
+          'filter.work': 'WORK',
+          'hobby.kicker': '01 // HOBBY',
+          'hobby.title': 'Aplikasi & Web Gratis',
+          'hobby.desc': 'Aplikasi web personal dan mini-game browser.',
+          'hobby.badge': 'GRATIS',
+          'tag.comingSoon': 'SEGERA HADIR',
+          'pup.desc': 'PWA pelacakan kesehatan harian dengan rekomendasi pola makan, global chat, pesan langsung, pengikut, dan Trophy Room.',
+          'courtgw.desc': 'Penghitung skor badminton, pembagi rotasi 2v2 multi-lapangan seimbang (3–6 lapangan), dan panduan berat raket (3U/4U) serta titik berat kepala.',
+          'minigame.desc': 'Sawit Sweeper (minesweeper sawit Seedling–Estate) dan Ballistic Range (auto-reload 8 peluru + LMG Stress Wall) dengan papan skor.',
+          'work.kicker': '02 // WORK',
+          'work.title': 'Aplikasi & Utilitas Berbayar',
+          'work.desc': 'Software komersial dan aplikasi browser kustom.',
+          'work.badge': 'BERBAYAR',
+          'stockgw.desc': 'Sistem stok, POS, dan kalkulator HPP/margin dengan potong resep otomatis (g/kg & ml/L), tanggal kedaluwarsa, stok opname, sinkronisasi offline, dan laporan laba rugi.',
+          'resigw.desc': 'Perekam video packing dan unboxing retur otomatis lewat scan barcode resi dan gestur jempol, lengkap dengan antrean offline dan Google Drive.',
+          'custom.title': 'Custom App / Utility',
+          'custom.desc': 'Butuh POS ringan, pencatat stok, alur barcode, atau alat browser kustom untuk bisnis Anda? Pilih modul di bawah untuk mengirim spesifikasi.',
+          'cta.openApp': 'Buka Aplikasi ↗',
+          'cta.comingSoon': 'Segera Hadir',
+          'cta.launchGame': 'Main /minigame →',
+          'cta.inquire': 'Kirim Spek →',
+          'contact.eyebrow': 'JALUR LANGSUNG',
+          'contact.title': 'Masukan Hobby atau Pertanyaan Work',
+          'contact.sub': 'Pilih Hobby atau Work, tulis Instagram atau email Anda, lalu kirim pesan. Atau DM ke @trvn___.',
+          'opt.hobby': 'HOBBY',
+          'opt.work': 'WORK',
+          'contact.send': 'Kirim →'
+        }
+      };
+
+      const gearCopy = {
+        en: {
+          weight: '<strong>3U (85–89g):</strong> Heavier frame with more smash momentum, slightly slower swing. <strong>4U (80–84g):</strong> Lighter and quicker for fast defense, net play, and doubles rallies.',
+          balance: '<strong>Head-Heavy:</strong> Extra weight in the frame top for steep smashes and rear-court power. <strong>All-Rounder (Even):</strong> Balanced weight for easy control, defense, and fast transitions.'
+        },
+        id: {
+          weight: '<strong>3U (85–89g):</strong> Frame lebih berat dengan tenaga smash lebih besar, ayunan sedikit lebih lambat. <strong>4U (80–84g):</strong> Lebih ringan dan lincah untuk defense cepat, main net, dan reli ganda.',
+          balance: '<strong>Head-Heavy:</strong> Berat condong ke kepala raket untuk smash tajam & power dari belakang. <strong>All-Rounder (Even):</strong> Titik berat seimbang agar mudah dikontrol, bertahan, dan transisi cepat.'
+        }
+      };
+
+      let lang = 'en';
+      let currentGearTab = 'weight';
+
+      function renderGearExplain() {
+        const el = document.getElementById('gearExplain');
+        if (el) el.innerHTML = gearCopy[lang][currentGearTab];
+      }
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          lang = btn.dataset.lang;
+          htmlEl.setAttribute('lang', lang);
+          document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+          document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (dict[lang][key]) el.textContent = dict[lang][key];
+          });
+          renderGearExplain();
+        });
+      });
+
+      /* =========================================
+         3. VIEW FILTER (ALL / HOBBY / WORK)
+         ========================================= */
+      const splitGrid = document.getElementById('splitGrid');
+      const colHobby = document.getElementById('colHobby');
+      const colWork = document.getElementById('colWork');
+
+      document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const view = tab.dataset.view;
+          document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+
+          if (view === 'all') {
+            colHobby.classList.remove('hidden');
+            colWork.classList.remove('hidden');
+            splitGrid.classList.remove('single');
+          } else if (view === 'hobby') {
+            colHobby.classList.remove('hidden');
+            colWork.classList.add('hidden');
+            splitGrid.classList.add('single');
+          } else {
+            colHobby.classList.add('hidden');
+            colWork.classList.remove('hidden');
+            splitGrid.classList.add('single');
+          }
+        });
+      });
+
+      /* =========================================
+         4. CARD MINI-TESTERS
+         ========================================= */
+      // 4A. Pup Tester
+      let streak = 6;
+      document.getElementById('pupLogBtn').addEventListener('click', () => {
+        streak += 1;
+        document.getElementById('pupStreak').textContent = `STREAK: ${streak} DAYS`;
+        document.getElementById('pupReadout').textContent = `Logged ✓ (+10 Trophy XP)`;
+      });
+      document.getElementById('pupResetBtn').addEventListener('click', () => {
+        streak = 6;
+        document.getElementById('pupStreak').textContent = `STREAK: 6 DAYS`;
+        document.getElementById('pupReadout').textContent = `Status: Ready to log today`;
+      });
+
+      // 4B. CourtGW Tester (Score + 2v2 Shuffler + 3U/4U & Head-Heavy/All-Rounder Guide)
+      let scoreA = 14, scoreB = 12;
+      const players = ['Treven', 'Alvin', 'Raka', 'Kevin', 'Dimas', 'Bima'];
+      document.getElementById('courtPtBtn').addEventListener('click', () => {
+        scoreA = scoreA >= 21 ? 0 : scoreA + 1;
+        document.getElementById('courtScore').textContent = `A: ${scoreA} — B: ${scoreB}`;
+      });
+      document.getElementById('courtShuffleBtn').addEventListener('click', () => {
+        const pool = [...players].sort(() => Math.random() - 0.5);
+        document.getElementById('courtPair').textContent = `${pool[0]} & ${pool[1]} vs ${pool[2]} & ${pool[3]}`;
+      });
+
+      const gearWeightBtn = document.getElementById('gearWeightBtn');
+      const gearBalanceBtn = document.getElementById('gearBalanceBtn');
+      function setGearTab(tab) {
+        currentGearTab = tab;
+        gearWeightBtn.classList.toggle('hobby-accent', tab === 'weight');
+        gearBalanceBtn.classList.toggle('hobby-accent', tab === 'balance');
+        renderGearExplain();
+      }
+      gearWeightBtn.addEventListener('click', () => setGearTab('weight'));
+      gearBalanceBtn.addEventListener('click', () => setGearTab('balance'));
+
+      // 4C. Minigame Mini Sawit 5x3 Tester
+      const msGrid = document.getElementById('miniSawitGrid');
+      const msStatus = document.getElementById('msStatus');
+      let msBombs = new Set();
+      let msOver = false;
+
+      function initMiniSawit() {
+        msBombs = new Set();
+        msOver = false;
+        msStatus.textContent = 'FIND SAFE TILES';
+        while (msBombs.size < 3) {
+          msBombs.add(Math.floor(Math.random() * 15));
+        }
+        msGrid.innerHTML = '';
+        for (let i = 0; i < 15; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ms-cell';
+          btn.addEventListener('click', () => {
+            if (msOver || btn.classList.contains('open')) return;
+            btn.classList.add('open');
+            if (msBombs.has(i)) {
+              btn.classList.add('boom');
+              btn.textContent = '🌴';
+              msStatus.textContent = 'BOOM! TRY AGAIN';
+              msOver = true;
+            } else {
+              const r = Math.floor(i / 5), c = i % 5;
+              let adj = 0;
+              for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                  const nr = r + dr, nc = c + dc;
+                  if (nr >= 0 && nr < 3 && nc >= 0 && nc < 5 && msBombs.has(nr * 5 + nc)) adj++;
+                }
+              }
+              btn.textContent = adj > 0 ? String(adj) : '·';
+              const opened = msGrid.querySelectorAll('.ms-cell.open').length;
+              if (opened === 12) {
+                msStatus.textContent = 'CLEARED!';
+                msOver = true;
+              }
+            }
+          });
+          msGrid.appendChild(btn);
+        }
+      }
+      document.getElementById('msResetBtn').addEventListener('click', initMiniSawit);
+      initMiniSawit();
+
+      // 4D. StockGW Tester
+      let beans = 1000, milk = 1000;
+      document.getElementById('stockSellBtn').addEventListener('click', () => {
+        if (beans >= 18 && milk >= 150) {
+          beans -= 18;
+          milk -= 150;
+          document.getElementById('stockLevel').textContent = `Beans: ${beans.toLocaleString()}g · Milk: ${milk.toLocaleString()}ml`;
+        } else {
+          document.getElementById('stockLevel').textContent = `LOW STOCK — Restock needed`;
+        }
+      });
+      document.getElementById('stockRestockBtn').addEventListener('click', () => {
+        beans = 1000;
+        milk = 1000;
+        document.getElementById('stockLevel').textContent = `Beans: 1,000g · Milk: 1,000ml`;
+      });
+
+      // 4E. ResiGW Tester
+      let resiTimer = null;
+      let resiSec = 0;
+      document.getElementById('resiScanBtn').addEventListener('click', () => {
+        clearInterval(resiTimer);
+        resiSec = 1;
+        const code = 'JX' + Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('resiState').textContent = `REC ● 00:01`;
+        document.getElementById('resiLog').textContent = `Recording #${code}...`;
+        resiTimer = setInterval(() => {
+          resiSec += 1;
+          document.getElementById('resiState').textContent = `REC ● 00:${String(resiSec).padStart(2, '0')}`;
+        }, 1000);
+      });
+      document.getElementById('resiStopBtn').addEventListener('click', () => {
+        if (!resiTimer) return;
+        clearInterval(resiTimer);
+        resiTimer = null;
+        document.getElementById('resiState').textContent = `SAVED TO DRIVE ✓`;
+        document.getElementById('resiLog').textContent = `Clip (${resiSec}s) synced to Google Drive`;
+      });
+
+      // 4F. Custom App / Utility Builder
+      const customChips = document.getElementById('customChips');
+      const customCount = document.getElementById('customCount');
+      function updateCustomCount() {
+        const selected = customChips.querySelectorAll('.chip-on').length;
+        customCount.textContent = `${selected} SELECTED`;
+      }
+      customChips.querySelectorAll('button').forEach(chip => {
+        chip.addEventListener('click', () => {
+          chip.classList.toggle('chip-on');
+          updateCustomCount();
+        });
+      });
+      document.getElementById('customInquireBtn').addEventListener('click', () => {
+        const mods = Array.from(customChips.querySelectorAll('.chip-on')).map(c => c.dataset.mod);
+        document.getElementById('trackSelect').value = 'work';
+        document.getElementById('messageInput').value = mods.length
+          ? `Custom utility inquiry (${mods.join(', ')}): `
+          : `Custom utility inquiry: `;
+      });
+
+      /* =========================================
+         5. INQUIRY FORM SUBMIT
+         ========================================= */
+      document.getElementById('inquiryForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const statusEl = document.getElementById('formStatus');
+        const body = new URLSearchParams({
+          inquiry_submit: '1',
+          website: document.getElementById('websiteInput').value,
+          track: document.getElementById('trackSelect').value,
+          sender: document.getElementById('senderInput').value.trim(),
+          message: document.getElementById('messageInput').value.trim()
+        });
+
+        try {
+          const res = await fetch(window.location.pathname, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body
+          });
+          const data = await res.json();
+          if (res.ok && data && data.ok) {
+            statusEl.textContent = lang === 'en' ? 'Sent! Message recorded.' : 'Terkirim! Pesan berhasil dicatat.';
+            document.getElementById('messageInput').value = '';
+            return;
+          }
+          if (data && data.error) {
+            statusEl.textContent = data.error;
+            return;
+          }
+        } catch (_) {}
+
+        statusEl.textContent = lang === 'en'
+          ? 'Could not reach server — DM @trvn___ on Instagram.'
+          : 'Gagal terhubung ke server — silakan DM @trvn___ di Instagram.';
+      });
+
+      /* =========================================
+         6. WALKING PIXEL DUCK PET + MAIN LOOP
+         ========================================= */
+      const duckLane = document.getElementById('duckLane');
+      const duckPet = document.getElementById('duckPet');
+      const duckBubble = document.getElementById('duckBubble');
+      let duckX = 12;
+      let duckDir = 1;
+      let duckBob = 0;
+      let bubbleTimer = null;
+
+      duckPet.addEventListener('click', () => {
+        duckDir *= -1;
+        duckPet.classList.toggle('flip', duckDir < 0);
+        duckBubble.classList.add('show');
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1300);
+      });
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        renderDots(now);
+
+        const laneW = duckLane.clientWidth || window.innerWidth;
+        const duckW = duckPet.offsetWidth || 34;
+        const minX = 12;
+        const maxX = Math.max(minX + 20, laneW - duckW - 12);
+
+        duckX += duckDir * 36 * dt;
+        duckBob += dt * 10;
+
+        if (duckX >= maxX) {
+          duckX = maxX;
+          duckDir = -1;
+          duckPet.classList.add('flip');
+        } else if (duckX <= minX) {
+          duckX = minX;
+          duckDir = 1;
+          duckPet.classList.remove('flip');
+        }
+
+        const hop = Math.abs(Math.sin(duckBob)) * 2.5;
+        duckPet.style.transform = `translate3d(${duckX.toFixed(1)}px, ${(-hop).toFixed(1)}px, 0)`;
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
   </script>
 </body>
 </html>
