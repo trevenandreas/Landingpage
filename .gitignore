@@ -1,0 +1,9 @@
+# Live visitor messages and leaderboard scores generated on Rumahweb
+messages.json
+minigame/scores_sawit.json
+minigame/scores_range.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
