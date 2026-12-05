@@ -1,1278 +1,726 @@
 <?php
-// Lightweight form handler for Rumahweb hosting (saves feedback & work inquiries to messages.json)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
-    header('Content-Type: application/json; charset=utf-8');
-    $track = isset($_POST['track']) && $_POST['track'] === 'work' ? 'WORK' : 'HOBBY';
-    $sender = trim(strip_tags($_POST['sender'] ?? ''));
-    $message = trim(strip_tags($_POST['message'] ?? ''));
+declare(strict_types=1);
 
-    if ($sender === '' || $message === '') {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => 'Missing fields']);
-        exit;
+$messagesFile = __DIR__ . '/messages.json';
+$formStatus = null;
+$formError = null;
+
+function cleanInput(string $value, int $maxLen): string {
+    $cleaned = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', strip_tags(trim($value)));
+    if ($cleaned === null) {
+        $cleaned = '';
     }
+    return function_exists('mb_substr')
+        ? mb_substr($cleaned, 0, $maxLen, 'UTF-8')
+        : substr($cleaned, 0, $maxLen);
+}
 
-    $entry = [
-        'time' => gmdate('Y-m-d H:i:s') . ' UTC',
-        'track' => $track,
-        'sender' => mb_substr($sender, 0, 60),
-        'message' => mb_substr($message, 0, 600),
-    ];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $isAjax = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'fetch';
+    $honeypot = trim((string)($_POST['website'] ?? ''));
 
-    $file = __DIR__ . '/messages.json';
-    $list = [];
-    if (file_exists($file)) {
-        $decoded = json_decode(file_get_contents($file), true);
-        if (is_array($decoded)) {
-            $list = $decoded;
+    if ($honeypot !== '') {
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => true]);
+            exit;
+        }
+        $formStatus = 'ok';
+    } else {
+        $name    = cleanInput((string)($_POST['name'] ?? ''), 60);
+        $contact = cleanInput((string)($_POST['contact'] ?? ''), 100);
+        $topic   = cleanInput((string)($_POST['topic'] ?? 'General'), 40);
+        $message = cleanInput((string)($_POST['message'] ?? ''), 1000);
+
+        if ($name === '' || $contact === '' || $message === '') {
+            $formError = 'Please fill in your name, contact handle, and message.';
+            if ($isAjax) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['ok' => false, 'error' => $formError]);
+                exit;
+            }
+        } else {
+            $existing = [];
+            if (file_exists($messagesFile)) {
+                $raw = @file_get_contents($messagesFile);
+                $decoded = is_string($raw) ? json_decode($raw, true) : null;
+                if (is_array($decoded)) {
+                    $existing = $decoded;
+                }
+            }
+
+            $existing[] = [
+                'time'    => gmdate('Y-m-d H:i:s') . ' UTC',
+                'name'    => $name,
+                'contact' => $contact,
+                'topic'   => $topic,
+                'message' => $message,
+            ];
+
+            @file_put_contents(
+                $messagesFile,
+                json_encode(array_slice($existing, -200), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
+                LOCK_EX
+            );
+
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['ok' => true]);
+                exit;
+            }
+            $formStatus = 'ok';
         }
     }
-    array_unshift($list, $entry);
-    $list = array_slice($list, 0, 100);
-    @file_put_contents($file, json_encode($list, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
-
-    echo json_encode(['ok' => true]);
-    exit;
 }
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>onlyven.click — Hobby &amp; Work | Treven</title>
-  <meta name="description" content="Personal index of Treven (@trvn___). Two sides: free web apps & browser mini-games on the Hobby side, and paid SaaS & coffee ventures on the Work side." />
-  <meta property="og:title" content="onlyven.click — Hobby & Work | Treven" />
-  <meta property="og:description" content="Free web apps & mini-games (Hobby) alongside paid software & coffee ventures (Work)." />
-  <meta property="og:url" content="https://onlyven.click/" />
-  <meta property="og:type" content="website" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E0E10'/%3E%3Crect x='7' y='7' width='8' height='18' fill='%2310B981'/%3E%3Crect x='17' y='7' width='8' height='18' fill='%23FF4D00'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ONLYVEN // APPS &amp; UTILITIES</title>
   <style>
     :root {
-      --bg: #F4F3EF;
-      --bg-elev: #ECEAE3;
-      --surface: #FFFFFF;
-      --surface-2: #F9F8F5;
-      --ink: #111111;
-      --ink-muted: #5A5955;
-      --border: #D6D4CC;
-      --border-strong: #111111;
-      --accent: #FF4D00;
-      --accent-ink: #FFFFFF;
-      --cobalt: #0055FF;
-      --emerald: #0E9F6E;
-      --shadow-hard: 4px 4px 0px #111111;
-      --radius: 4px;
-      --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      --bg: #0b0d10;
+      --surface: #13171d;
+      --surface-hover: #191f27;
+      --border: #232a34;
+      --text: #eef2f6;
+      --muted: #93a0b0;
+      --accent-hobby: #38bdf8;
+      --accent-work: #34d399;
+      --badge-bg: #1c222b;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
 
-    [data-theme="dark"] {
-      --bg: #0E0E10;
-      --bg-elev: #151518;
-      --surface: #18181C;
-      --surface-2: #1F1F24;
-      --ink: #ECECE8;
-      --ink-muted: #8E8E93;
-      --border: #2A2A30;
-      --border-strong: #3E3E46;
-      --accent: #FF4D00;
-      --accent-ink: #FFFFFF;
-      --cobalt: #3B82F6;
-      --emerald: #10B981;
-      --shadow-hard: 4px 4px 0px #000000;
+    [data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-hover: #f0f4f8;
+      --border: #d8e0e8;
+      --text: #111827;
+      --muted: #526071;
+      --accent-hobby: #0284c7;
+      --accent-work: #059669;
+      --badge-bg: #eef2f6;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 72px;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
-    html, body {
-      min-height: 100vh;
-      background-color: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    button {
-      touch-action: manipulation;
-    }
+    a { color: inherit; text-decoration: none; }
 
     .wrap {
-      width: 100%;
-      max-width: 1220px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding-left: 16px;
-      padding-right: 16px;
-    }
-    @media (min-width: 768px) {
-      .wrap {
-        padding-left: 32px;
-        padding-right: 32px;
-      }
+      padding: 28px 20px;
     }
 
-    /* Sticky Topbar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-    .topbar-inner {
+    header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      height: 56px;
-      gap: 8px;
-    }
-    @media (min-width: 768px) {
-      .topbar-inner {
-        height: 64px;
-      }
+      gap: 14px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
     }
 
     .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-    }
-    .brand:hover {
-      color: var(--accent);
-    }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--emerald) 22%, transparent);
-      flex-shrink: 0;
-    }
-
-    .nav-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    @media (min-width: 640px) {
-      .nav-controls {
-        gap: 8px;
-      }
-    }
-
-    .ctrl-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 32px;
-      padding: 0 9px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.15s ease;
-      user-select: none;
-    }
-    .ctrl-pill:hover {
-      border-color: var(--accent);
-    }
-
-    .ig-pill {
-      display: none;
-    }
-    @media (min-width: 680px) {
-      .ig-pill {
-        display: inline-flex;
-      }
-    }
-
-    .sfx-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-      margin-right: 5px;
-    }
-    .sfx-off .sfx-dot {
-      background: var(--ink-muted);
-      opacity: 0.45;
-    }
-    .sfx-label-full {
-      display: none;
-    }
-    @media (min-width: 520px) {
-      .sfx-label-short {
-        display: none;
-      }
-      .sfx-label-full {
-        display: inline;
-      }
-    }
-
-    .lang-switch {
-      display: inline-flex;
-      align-items: center;
-      height: 32px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 2px;
-    }
-    .lang-btn {
-      height: 26px;
-      padding: 0 7px;
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      border-radius: 2px;
-      cursor: pointer;
-    }
-    .lang-btn.active {
-      background: var(--accent);
-      color: var(--accent-ink);
-    }
-
-    /* Hero Header */
-    .hero {
-      padding: 28px 0 22px;
-      border-bottom: 1px solid var(--border);
-    }
-    @media (min-width: 768px) {
-      .hero {
-        padding: 40px 0 28px;
-      }
-    }
-    .hero-top {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    @media (min-width: 860px) {
-      .hero-top {
-        flex-direction: row;
-        align-items: flex-end;
-        justify-content: space-between;
-      }
-    }
-    .eyebrow {
-      font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 1rem;
       font-weight: 700;
       letter-spacing: 0.06em;
-      color: var(--ink-muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-pill:hover {
+      background: var(--surface-hover);
+      border-color: var(--muted);
+    }
+
+    .hero {
+      padding: 32px 0 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .hero p {
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .social-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+
+    .social-link:hover {
+      border-color: var(--text);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .split-grid { grid-template-columns: 1fr; }
+    }
+
+    .column {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--badge-bg);
+    }
+
+    .tag-hobby { color: var(--accent-hobby); }
+    .tag-work { color: var(--accent-work); }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      display: block;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      background: var(--surface-hover);
+      border-color: var(--muted);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       margin-bottom: 6px;
     }
-    .hero-title {
-      font-size: clamp(1.65rem, 4vw, 2.5rem);
+
+    .card-name {
       font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.12;
-    }
-    .hero-sub {
-      margin-top: 8px;
-      max-width: 620px;
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--ink-muted);
+      font-size: 0.94rem;
     }
 
-    /* Side Filter / View Switcher */
-    .side-tabs {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 6px;
+    .card-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
     }
-    .side-tab {
-      height: 36px;
-      padding: 0 12px;
+
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .contact-box {
+      margin-top: 28px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--ink-muted);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .side-tab:hover {
-      border-color: var(--ink);
-      color: var(--ink);
-    }
-    .side-tab.active {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: var(--bg);
-    }
-    .side-tab[data-filter="hobby"].active {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      color: #FFFFFF;
-    }
-    .side-tab[data-filter="work"].active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: var(--shadow);
     }
 
-    /* Two-Sided Dual Workbench */
-    .dual-section {
-      padding: 24px 0 40px;
-      border-bottom: 1px solid var(--border);
-    }
-    .dual-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 20px;
-      align-items: start;
-    }
-    @media (min-width: 920px) {
-      .dual-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-      }
-      .dual-grid.single-col {
-        grid-template-columns: 1fr;
-        max-width: 780px;
-      }
-    }
-
-    .side-column {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    @media (min-width: 768px) {
-      .side-column {
-        padding: 22px;
-      }
-    }
-    .side-column.hidden {
-      display: none;
-    }
-
-    .side-column.hobby-col {
-      border-top: 4px solid var(--emerald);
-    }
-    .side-column.work-col {
-      border-top: 4px solid var(--accent);
-    }
-
-    .side-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .side-kicker {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+    .contact-box h2 {
+      font-size: 0.95rem;
       margin-bottom: 4px;
     }
-    .hobby-col .side-kicker {
-      color: var(--emerald);
-    }
-    .work-col .side-kicker {
-      color: var(--accent);
-    }
-    .side-title {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .side-desc {
-      font-size: 13px;
-      color: var(--ink-muted);
-      margin-top: 3px;
-      line-height: 1.45;
-    }
-    .side-pill {
-      padding: 4px 8px;
-      border-radius: 2px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .pill-free {
-      background: color-mix(in srgb, var(--emerald) 16%, transparent);
-      border: 1px solid var(--emerald);
-      color: var(--emerald);
-    }
-    .pill-paid {
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      border: 1px solid var(--accent);
-      color: var(--accent);
+
+    .contact-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 16px;
     }
 
-    /* Project Entry Cards */
-    .entry-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .entry-card {
-      padding: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.15s ease, transform 0.12s ease;
-    }
-    .hobby-col .entry-card:hover {
-      border-color: var(--emerald);
-    }
-    .work-col .entry-card:hover {
-      border-color: var(--accent);
-    }
-    .entry-card.featured {
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-hard);
-    }
-
-    .entry-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .entry-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .entry-tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 2px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
-    .hobby-col .entry-tag.highlight {
-      border-color: var(--emerald);
-      color: var(--emerald);
-    }
-    .work-col .entry-tag.highlight {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .entry-body {
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--ink-muted);
-    }
-
-    .entry-foot {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 2px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-    }
-    .entry-stack {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--ink-muted);
-    }
-    .entry-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 10px;
-      border-radius: 2px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      text-decoration: none;
-      transition: opacity 0.15s ease;
-    }
-    .entry-link:hover {
-      opacity: 0.88;
-    }
-    .link-hobby {
-      background: var(--emerald);
-      color: #FFFFFF;
-    }
-    .link-work {
-      background: var(--accent);
-      color: #FFFFFF;
-    }
-    .link-ghost {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--ink);
-    }
-
-    /* Direct Note / Inquiry Box */
-    .note-section {
-      padding: 28px 0 36px;
-      border-bottom: 1px solid var(--border);
-    }
-    .note-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
+    .form-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
     }
-    @media (min-width: 820px) {
-      .note-box {
-        grid-template-columns: 0.85fr 1.15fr;
-        align-items: center;
-        padding: 22px;
-      }
+
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr; }
     }
-    .note-form {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .form-row {
-      display: grid;
-      grid-template-columns: 120px 1fr;
-      gap: 8px;
-    }
-    .field-input, .field-select {
-      height: 38px;
-      padding: 0 10px;
-      background: var(--surface-2);
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 12px;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
       outline: none;
-    }
-    .field-input:focus, .field-select:focus {
-      border-color: var(--accent);
-    }
-    .send-row {
-      display: flex;
-      gap: 8px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 38px;
-      padding: 0 16px;
-      background: var(--accent);
-      border: 1px solid var(--accent);
-      border-radius: var(--radius);
-      color: #FFFFFF;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .form-status {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--emerald);
-      min-height: 16px;
+      border-color: var(--accent-hobby);
     }
 
-    /* =========================================
-       WALKING PIXEL DUCK PET LANE (FIXED NO-CLIP)
-       ========================================= */
-    .duck-lane {
-      position: relative;
-      width: 100%;
-      height: 74px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
-      overflow: hidden;
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      margin-bottom: 12px;
     }
-    .duck-lane-tag {
+
+    .hp-field {
       position: absolute;
-      right: 16px;
-      top: 10px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--ink-muted);
-      pointer-events: none;
-      opacity: 0.7;
-    }
-    .duck-pet {
-      position: absolute;
-      bottom: 8px;
-      left: 0;
-      width: 36px;
-      height: 36px;
-      cursor: pointer;
-      user-select: none;
-      -webkit-user-select: none;
-      will-change: transform;
-    }
-    .duck-pet svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      transition: transform 0.15s ease;
-    }
-    .duck-pet.flip svg {
-      transform: scaleX(-1);
-    }
-    .duck-bubble {
-      position: absolute;
-      bottom: 40px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 2px 6px;
-      background: var(--ink);
-      color: var(--bg);
-      border-radius: 2px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 700;
-      white-space: nowrap;
+      left: -9999px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.15s ease;
-    }
-    .duck-bubble.show {
-      opacity: 1;
     }
 
-    /* Footer */
-    .footer {
-      padding: 24px 0 34px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-    .footer-inner {
+    .submit-row {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    @media (min-width: 640px) {
-      .footer-inner {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
-    }
-    .footer-links {
-      display: flex;
+      align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 12px;
     }
-    .footer-links a {
-      color: var(--ink);
-      text-decoration: none;
+
+    .btn-submit {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 0.82rem;
       font-weight: 700;
+      cursor: pointer;
     }
-    .footer-links a:hover {
-      color: var(--accent);
+
+    .btn-submit:hover { opacity: 0.9; }
+
+    .status-msg {
+      font-size: 0.8rem;
+      color: var(--accent-work);
+    }
+
+    .status-err {
+      font-size: 0.8rem;
+      color: #f87171;
+    }
+
+    /* Walking Duck Pet */
+    #duck-stage {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 6px;
+      height: 36px;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+
+    #duck-pet {
+      position: absolute;
+      bottom: 0;
+      left: 16px;
+      width: 34px;
+      height: 34px;
+      will-change: transform;
+    }
+
+    @keyframes waddle {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-2px) rotate(-4deg); }
+      75% { transform: translateY(-2px) rotate(4deg); }
+    }
+
+    .duck-body {
+      animation: waddle 0.45s infinite ease-in-out;
+      transform-origin: center bottom;
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a href="./" class="brand" onclick="playSfx(520, 0.025)">
-        <span class="status-dot"></span>
-        <span>ONLYVEN.CLICK</span>
-      </a>
-
-      <div class="nav-controls">
-        <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" class="ctrl-pill ig-pill" onclick="playSfx(520, 0.025)">
-          IG @trvn___ ↗
-        </a>
-
-        <button type="button" class="ctrl-pill" id="sfxToggle" aria-label="Toggle Sound Effects">
-          <span class="sfx-dot"></span>
-          <span class="sfx-label-short" id="sfxShort">SFX</span>
-          <span class="sfx-label-full" id="sfxFull">SFX: ON</span>
-        </button>
-
-        <div class="lang-switch" role="group" aria-label="Language Switcher">
-          <button type="button" class="lang-btn active" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="id">ID</button>
-        </div>
-
-        <button type="button" class="ctrl-pill" id="themeToggle" aria-label="Toggle Color Theme">☀/☾</button>
+  <div class="wrap">
+    <header>
+      <div class="brand">ONLYVEN // APPS &amp; UTILITIES</div>
+      <div class="controls">
+        <a class="btn-pill" href="#contact" data-i18n="nav_contact">CONTACT</a>
+        <button class="btn-pill" id="langToggle" type="button">ID / EN</button>
+        <button class="btn-pill" id="themeToggle" type="button">LIGHT</button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main>
-    <!-- Hero & View Filter -->
     <section class="hero">
-      <div class="wrap hero-top">
-        <div>
-          <div class="eyebrow" data-i18n="hero.eyebrow">TREVEN // INDEX</div>
-          <h1 class="hero-title" data-i18n="hero.title">Two Sides: Hobby &amp; Work</h1>
-          <p class="hero-sub" data-i18n="hero.sub">
-            Free browser mini-games and personal web tools on one side; paid commercial software, coffee, and export operations on the other.
-          </p>
-        </div>
-
-        <div class="side-tabs" role="tablist" aria-label="Filter Hobby or Work">
-          <button type="button" class="side-tab active" data-filter="both" data-i18n="filter.both">SPLIT VIEW (BOTH)</button>
-          <button type="button" class="side-tab" data-filter="hobby" data-i18n="filter.hobby">HOBBY (FREE)</button>
-          <button type="button" class="side-tab" data-filter="work" data-i18n="filter.work">WORK (PAID)</button>
-        </div>
-      </div>
+      <p data-i18n="hero_desc">
+        Free browser utilities and mini-games on one side. Practical commercial web apps for merchants and sellers on the other.
+      </p>
+      <a class="social-link" href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer">
+        <span>IG @trvn___</span>
+        <span>&#8599;</span>
+      </a>
     </section>
 
-    <!-- Two-Sided Dual Workbench -->
-    <section class="dual-section">
-      <div class="wrap">
-        <div class="dual-grid" id="dualGrid">
-          <!-- =================================================
-               LEFT SIDE: HOBBY (FREE APPS, WEB & MINI-GAMES)
-               ================================================= -->
-          <div class="side-column hobby-col" id="colHobby">
-            <div class="side-header">
-              <div>
-                <div class="side-kicker" data-i18n="hobby.kicker">SIDE 01 // HOBBY</div>
-                <h2 class="side-title" data-i18n="hobby.title">Free Apps &amp; Web</h2>
-                <p class="side-desc" data-i18n="hobby.desc">Browser mini-games, sports utilities, and free web tools built for fun.</p>
-              </div>
-              <span class="side-pill pill-free" data-i18n="hobby.badge">100% FREE</span>
-            </div>
-
-            <div class="entry-list">
-              <!-- Featured Mini-Game Hub -->
-              <article class="entry-card featured">
-                <div class="entry-top">
-                  <h3 class="entry-name">Sawit Sweeper &amp; Ballistic Range</h3>
-                  <span class="entry-tag highlight" data-i18n="tag.playable">PLAY IN BROWSER</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.minigameDesc">
-                  Oil palm minesweeper (Seedling to Estate) plus a shooting range featuring 8-round auto-reload, LMG stress mode with destructible walls, and live leaderboards.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">HTML5 CANVAS · WEB AUDIO · PHP</span>
-                  <a href="minigame/" class="entry-link link-hobby" onclick="playSfx(680, 0.03)" data-i18n="cta.launchGame">Launch /minigame →</a>
-                </div>
-              </article>
-
-              <!-- Smash Kuy -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">Smash Kuy</h3>
-                  <span class="entry-tag" data-i18n="tag.freeApp">FREE WEB APP</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.smashDesc">
-                  Cross-platform badminton match point counter, balanced multi-court player rotation generator (3 to 6 courts), and racket weight/string tension guide.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">BADMINTON · ROTATION · SCOREBOARD</span>
-                  <a href="#feedback" class="entry-link link-ghost" onclick="selectTrack('hobby')" data-i18n="cta.requestLink">Request Access</a>
-                </div>
-              </article>
-
-              <!-- Pup -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">Pup</h3>
-                  <span class="entry-tag" data-i18n="tag.freePwa">FREE PWA</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.pupDesc">
-                  Mobile-first progressive web app with daily logging, dietary feedback, global chat, follower graph, direct messages, and a Trophy Room achievement tracker.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">REACT · FIREBASE · VERCEL</span>
-                  <a href="https://pup-brown.vercel.app" target="_blank" rel="noopener noreferrer" class="entry-link link-hobby" onclick="playSfx(640, 0.03)" data-i18n="cta.openApp">Open App ↗</a>
-                </div>
-              </article>
-
-              <!-- Cost Calculator (HPP) -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">Cost Calculator (HPP)</h3>
-                  <span class="entry-tag" data-i18n="tag.freeTool">FREE TOOL</span>
-                </div>
-                <p class="entry-body" data-i18n="hobby.hppDesc">
-                  Bilingual (EN/ID) product cost calculator with an ingredient pantry, target margin presets, and marketplace fee simulator.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">BILINGUAL · HPP · MARGIN SIM</span>
-                  <a href="#feedback" class="entry-link link-ghost" onclick="selectTrack('hobby')" data-i18n="cta.requestLink">Request Access</a>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <!-- =================================================
-               RIGHT SIDE: WORK (PAID APPS & COMMERCIAL VENTURES)
-               ================================================= -->
-          <div class="side-column work-col" id="colWork">
-            <div class="side-header">
-              <div>
-                <div class="side-kicker" data-i18n="work.kicker">SIDE 02 // WORK</div>
-                <h2 class="side-title" data-i18n="work.title">Paid Apps &amp; Ventures</h2>
-                <p class="side-desc" data-i18n="work.desc">Commercial SaaS tools for sellers, specialty coffee, and green bean exports.</p>
-              </div>
-              <span class="side-pill pill-paid" data-i18n="work.badge">PAID / COMMERCIAL</span>
-            </div>
-
-            <div class="entry-list">
-              <!-- ResiGW -->
-              <article class="entry-card featured">
-                <div class="entry-top">
-                  <h3 class="entry-name">ResiGW (Resi Recorder)</h3>
-                  <span class="entry-tag highlight" data-i18n="tag.paidSaas">PAID SAAS · TOKEN PLANS</span>
-                </div>
-                <p class="entry-body" data-i18n="work.resiDesc">
-                  Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with direct user Google Drive cloud storage.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">BARCODE + GESTURE · GOOGLE DRIVE</span>
-                  <a href="#feedback" class="entry-link link-work" onclick="selectTrack('work')" data-i18n="cta.inquirePlan">Get Access / Plan →</a>
-                </div>
-              </article>
-
-              <!-- StockGW -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">StockGW</h3>
-                  <span class="entry-tag highlight" data-i18n="tag.paidApp">PAID APP · F&amp;B / RETAIL</span>
-                </div>
-                <p class="entry-body" data-i18n="work.stockDesc">
-                  Mobile-first inventory and recipe costing system with g/kg &amp; ml/L auto-deduction, stock opname, shipping labels (No. Resi), offline sync, and monthly P&amp;L reports.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">INVENTORY · RECIPE HPP · P&amp;L</span>
-                  <a href="#feedback" class="entry-link link-work" onclick="selectTrack('work')" data-i18n="cta.inquirePlan">Get Access / Plan →</a>
-                </div>
-              </article>
-
-              <!-- Fynest Coffee -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">Fynest Coffee</h3>
-                  <span class="entry-tag" data-i18n="tag.coffeeBrand">COFFEE &amp; CATERING</span>
-                </div>
-                <p class="entry-body" data-i18n="work.fynestDesc">
-                  Specialty coffee &amp; tea in 12oz cups, 250ml bottles, and 1L bottles (Arabica Aceh Gayo, Robusta Bourbon, Matcha Latte, Thai Tea) for daily delivery and event catering.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">GOFOOD · GRABFOOD · EVENT CATERING</span>
-                  <a href="#feedback" class="entry-link link-ghost" onclick="selectTrack('work')" data-i18n="cta.orderCatering">Order / Catering</a>
-                </div>
-              </article>
-
-              <!-- PT. Tradelink Global Nusantara -->
-              <article class="entry-card">
-                <div class="entry-top">
-                  <h3 class="entry-name">PT. Tradelink Global Nusantara</h3>
-                  <span class="entry-tag" data-i18n="tag.b2bExport">B2B COMMODITY EXPORT</span>
-                </div>
-                <p class="entry-body" data-i18n="work.tradelinkDesc">
-                  Indonesian green coffee bean exporter specializing in Grade 1 Arabica Aceh Gayo for international roasters and wholesale coffee importers.
-                </p>
-                <div class="entry-foot">
-                  <span class="entry-stack">GREEN BEANS · ACEH GAYO · EXPORT</span>
-                  <a href="https://tradelinkglobalnusantara.com" target="_blank" rel="noopener noreferrer" class="entry-link link-work" onclick="playSfx(640, 0.03)" data-i18n="cta.visitSite">Visit Website ↗</a>
-                </div>
-              </article>
-            </div>
-          </div>
+    <main class="split-grid">
+      <!-- HOBBY SIDE -->
+      <section class="column">
+        <div class="col-header">
+          <span class="col-title" data-i18n="hobby_title">01 // HOBBY</span>
+          <span class="tag tag-hobby" data-i18n="hobby_tag">FREE APPS &amp; WEB</span>
         </div>
-      </div>
-    </section>
 
-    <!-- Direct Note / Inquiry Box -->
-    <section class="note-section" id="feedback">
-      <div class="wrap">
-        <div class="note-box">
-          <div>
-            <div class="eyebrow" data-i18n="contact.eyebrow">DIRECT LINE</div>
-            <h2 class="side-title" data-i18n="contact.title">Hobby Feedback or Work Inquiry</h2>
-            <p class="side-desc" data-i18n="contact.sub">
-              Pick a side, drop your Instagram handle or email, and leave a message. Or DM directly at @trvn___.
+        <div class="card-list">
+          <a class="card" href="/minigame">
+            <div class="card-top">
+              <span class="card-name">Sawit Sweeper</span>
+              <span class="card-meta">/minigame &#8599;</span>
+            </div>
+            <p class="card-desc" data-i18n="desc_sawit">
+              Grid deduction minesweeper mini-game with Seedling, Plantation, and Estate boards plus synced leaderboard.
             </p>
-          </div>
+          </a>
 
-          <form class="note-form" id="inquiryForm">
-            <div class="form-row">
-              <select class="field-select" id="trackSelect" aria-label="Select Hobby or Work">
-                <option value="hobby" data-i18n="opt.hobby">HOBBY (FREE)</option>
-                <option value="work" data-i18n="opt.work">WORK (PAID)</option>
-              </select>
-              <input type="text" class="field-input" id="senderInput" maxlength="60" placeholder="@instagram / email" required />
+          <a class="card" href="/minigame">
+            <div class="card-top">
+              <span class="card-name">Ballistic Range</span>
+              <span class="card-meta">/minigame &#8599;</span>
             </div>
-            <div class="send-row">
-              <input type="text" class="field-input" style="flex:1;" id="messageInput" maxlength="400" placeholder="Bug report, app access, or work inquiry..." required />
-              <button type="submit" class="btn" data-i18n="contact.send">Send →</button>
+            <p class="card-desc" data-i18n="desc_range">
+              Browser target range with 8-round reload mode, Precision mode, and unlimited-ammo LMG Stress Mode.
+            </p>
+          </a>
+
+          <a class="card" href="https://pup-brown.vercel.app/" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+              <span class="card-name">Pup</span>
+              <span class="card-meta">pup-brown.vercel.app &#8599;</span>
             </div>
-            <div class="form-status" id="formStatus"></div>
-          </form>
+            <p class="card-desc" data-i18n="desc_pup">
+              Social tracking progressive web app with Google sign-in, achievements, direct messaging, and global chat.
+            </p>
+          </a>
+
+          <a class="card" href="#contact">
+            <div class="card-top">
+              <span class="card-name">Smash Kuy</span>
+              <span class="card-meta" data-i18n="meta_smash">WEB UTILITY</span>
+            </div>
+            <p class="card-desc" data-i18n="desc_smash">
+              Badminton match scorekeeper, balanced multi-court team picker, and beginner racket spec guide (3U/4U, balance, tension).
+            </p>
+          </a>
         </div>
-      </div>
+      </section>
+
+      <!-- WORK SIDE -->
+      <section class="column">
+        <div class="col-header">
+          <span class="col-title" data-i18n="work_title">02 // WORK</span>
+          <span class="tag tag-work" data-i18n="work_tag">PAID COMMERCIAL APPS</span>
+        </div>
+
+        <div class="card-list">
+          <a class="card" href="https://stockgw.vercel.app/" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+              <span class="card-name">StockGW</span>
+              <span class="card-meta">stockgw.vercel.app &#8599;</span>
+            </div>
+            <p class="card-desc" data-i18n="desc_stockgw">
+              Cloud-synced inventory, stock opname, and POS app with F&amp;B and Regular modes, expiration tracking, recipe auto-deduction, barcode/QR, and offline sync.
+            </p>
+          </a>
+
+          <a class="card" href="https://resigw.vercel.app/" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+              <span class="card-name">ResiGW</span>
+              <span class="card-meta">resigw.vercel.app &#8599;</span>
+            </div>
+            <p class="card-desc" data-i18n="desc_resigw">
+              Packing and return unboxing video recorder for e-commerce sellers via barcode scanning, gesture stop triggers, offline queue, and Google Drive upload.
+            </p>
+          </a>
+
+          <a class="card" href="#contact">
+            <div class="card-top">
+              <span class="card-name" data-i18n="custom_name">Custom Web App / Utility</span>
+              <span class="card-meta" data-i18n="custom_meta">INQUIRE &#8595;</span>
+            </div>
+            <p class="card-desc" data-i18n="desc_custom">
+              Need a lightweight POS, stock tracker, or internal browser tool tailored to your workflow? Send a direct inquiry below.
+            </p>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <section class="contact-box" id="contact">
+      <h2 data-i18n="contact_title">DIRECT MESSAGE &amp; INQUIRY</h2>
+      <p class="contact-sub" data-i18n="contact_sub">
+        Questions about StockGW, ResiGW, custom tools, or bug reports—drop a note here or DM @trvn___.
+      </p>
+
+      <form id="contactForm" method="POST" action="#contact">
+        <input class="hp-field" type="text" name="website" tabindex="-1" autocomplete="off">
+        <div class="form-grid">
+          <input type="text" name="name" maxlength="60" required placeholder="Your name" data-i18n-ph="ph_name">
+          <input type="text" name="contact" maxlength="100" required placeholder="Instagram / WhatsApp / Email" data-i18n-ph="ph_contact">
+          <select name="topic">
+            <option value="StockGW / ResiGW">StockGW / ResiGW</option>
+            <option value="Custom Web App">Custom Web App</option>
+            <option value="Hobby / Feedback">Hobby / Feedback</option>
+          </select>
+        </div>
+        <textarea name="message" maxlength="1000" required placeholder="Write your message..." data-i18n-ph="ph_msg"></textarea>
+        <div class="submit-row">
+          <button class="btn-submit" type="submit" data-i18n="btn_send">SEND MESSAGE</button>
+          <span id="formFeedback" class="<?= $formError ? 'status-err' : 'status-msg' ?>">
+            <?php if ($formStatus === 'ok'): ?>
+              Message received.
+            <?php elseif ($formError): ?>
+              <?= htmlspecialchars($formError, ENT_QUOTES, 'UTF-8') ?>
+            <?php endif; ?>
+          </span>
+        </div>
+      </form>
     </section>
+  </div>
 
-    <!-- Walking Pixel Duck Pet Lane (Fixed Patrol Bounds) -->
-    <div class="duck-lane" id="duckLane" aria-label="Walking Duck Pet">
-      <div class="duck-pet" id="duckPet" title="Tap duck">
-        <div class="duck-bubble" id="duckBubble">QUACK!</div>
-        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="6" y="2" width="5" height="4" fill="#FACC15" />
-          <rect x="3" y="6" width="9" height="5" fill="#FACC15" />
-          <rect x="2" y="7" width="2" height="3" fill="#EAB308" />
-          <rect x="5" y="7" width="4" height="3" fill="#EAB308" />
-          <rect x="9" y="3" width="1" height="1" fill="#111111" />
-          <rect x="11" y="4" width="3" height="2" fill="#FF4D00" />
-          <rect x="5" y="11" width="2" height="3" fill="#FF4D00" />
-          <rect x="8" y="11" width="2" height="3" fill="#FF4D00" />
-        </svg>
-      </div>
-      <div class="duck-lane-tag">DUCK.SYS // PATROL</div>
+  <!-- Walking Duck Pet -->
+  <div id="duck-stage" aria-hidden="true">
+    <div id="duck-pet">
+      <svg class="duck-body" viewBox="0 0 32 32" width="34" height="34" fill="none">
+        <!-- Body -->
+        <rect x="7" y="15" width="16" height="9" rx="4" fill="#FACC15"/>
+        <!-- Wing -->
+        <rect x="10" y="17" width="8" height="4" rx="2" fill="#EAB308"/>
+        <!-- Head -->
+        <rect x="16" y="7" width="9" height="9" rx="4" fill="#FACC15"/>
+        <!-- Beak -->
+        <rect x="24" y="11" width="6" height="3" rx="1.5" fill="#F97316"/>
+        <!-- Eye -->
+        <circle cx="21.5" cy="10.5" r="1.3" fill="#0F172A"/>
+        <!-- Feet -->
+        <rect x="11" y="24" width="3" height="4" rx="1" fill="#F97316"/>
+        <rect x="17" y="24" width="3" height="4" rx="1" fill="#F97316"/>
+      </svg>
     </div>
-  </main>
-
-  <footer class="footer">
-    <div class="wrap footer-inner">
-      <div>ONLYVEN.CLICK // TREVEN</div>
-      <div class="footer-links">
-        <a href="minigame/" onclick="playSfx(520, 0.025)">MINIGAME ⌖</a>
-        <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" onclick="playSfx(520, 0.025)">INSTAGRAM: @trvn___ ↗</a>
-        <a href="https://github.com/trevenandreas" target="_blank" rel="noopener noreferrer" onclick="playSfx(520, 0.025)">GITHUB ↗</a>
-      </div>
-    </div>
-  </footer>
+  </div>
 
   <script>
-    /* =========================================
-       1. THEME & SOUND EFFECTS
-       ========================================= */
-    const htmlEl = document.documentElement;
-    const savedTheme = localStorage.getItem('onlyven_theme');
-    if (savedTheme) htmlEl.setAttribute('data-theme', savedTheme);
-
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      htmlEl.setAttribute('data-theme', next);
-      localStorage.setItem('onlyven_theme', next);
-      playSfx(440, 0.03);
-    });
-
-    let sfxEnabled = true;
-    let audioCtx = null;
-
-    function playSfx(freq = 520, duration = 0.03, type = 'triangle', gainVal = 0.045) {
-      if (!sfxEnabled) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.42), audioCtx.currentTime + duration);
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-
-    const sfxToggleBtn = document.getElementById('sfxToggle');
-    sfxToggleBtn.addEventListener('click', () => {
-      sfxEnabled = !sfxEnabled;
-      sfxToggleBtn.classList.toggle('sfx-off', !sfxEnabled);
-      document.getElementById('sfxFull').textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
-      if (sfxEnabled) playSfx(680, 0.035);
-    });
-
-    /* =========================================
-       2. BILINGUAL DICTIONARY (EN / ID)
-       ========================================= */
-    const i18n = {
-      en: {
-        'hero.eyebrow': 'TREVEN // INDEX',
-        'hero.title': 'Two Sides: Hobby & Work',
-        'hero.sub': 'Free browser mini-games and personal web tools on one side; paid commercial software, coffee, and export operations on the other.',
-        'filter.both': 'SPLIT VIEW (BOTH)',
-        'filter.hobby': 'HOBBY (FREE)',
-        'filter.work': 'WORK (PAID)',
-        'hobby.kicker': 'SIDE 01 // HOBBY',
-        'hobby.title': 'Free Apps & Web',
-        'hobby.desc': 'Browser mini-games, sports utilities, and free web tools built for fun.',
-        'hobby.badge': '100% FREE',
-        'tag.playable': 'PLAY IN BROWSER',
-        'tag.freeApp': 'FREE WEB APP',
-        'tag.freePwa': 'FREE PWA',
-        'tag.freeTool': 'FREE TOOL',
-        'hobby.minigameDesc': 'Oil palm minesweeper (Seedling to Estate) plus a shooting range featuring 8-round auto-reload, LMG stress mode with destructible walls, and live leaderboards.',
-        'hobby.smashDesc': 'Cross-platform badminton match point counter, balanced multi-court player rotation generator (3 to 6 courts), and racket weight/string tension guide.',
-        'hobby.pupDesc': 'Mobile-first progressive web app with daily logging, dietary feedback, global chat, follower graph, direct messages, and a Trophy Room achievement tracker.',
-        'hobby.hppDesc': 'Bilingual (EN/ID) product cost calculator with an ingredient pantry, target margin presets, and marketplace fee simulator.',
-        'cta.launchGame': 'Launch /minigame →',
-        'cta.requestLink': 'Request Access',
-        'cta.openApp': 'Open App ↗',
-        'work.kicker': 'SIDE 02 // WORK',
-        'work.title': 'Paid Apps & Ventures',
-        'work.desc': 'Commercial SaaS tools for sellers, specialty coffee, and green bean exports.',
-        'work.badge': 'PAID / COMMERCIAL',
-        'tag.paidSaas': 'PAID SAAS · TOKEN PLANS',
-        'tag.paidApp': 'PAID APP · F&B / RETAIL',
-        'tag.coffeeBrand': 'COFFEE & CATERING',
-        'tag.b2bExport': 'B2B COMMODITY EXPORT',
-        'work.resiDesc': 'Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with direct user Google Drive cloud storage.',
-        'work.stockDesc': 'Mobile-first inventory and recipe costing system with g/kg & ml/L auto-deduction, stock opname, shipping labels (No. Resi), offline sync, and monthly P&L reports.',
-        'work.fynestDesc': 'Specialty coffee & tea in 12oz cups, 250ml bottles, and 1L bottles (Arabica Aceh Gayo, Robusta Bourbon, Matcha Latte, Thai Tea) for daily delivery and event catering.',
-        'work.tradelinkDesc': 'Indonesian green coffee bean exporter specializing in Grade 1 Arabica Aceh Gayo for international roasters and wholesale coffee importers.',
-        'cta.inquirePlan': 'Get Access / Plan →',
-        'cta.orderCatering': 'Order / Catering',
-        'cta.visitSite': 'Visit Website ↗',
-        'contact.eyebrow': 'DIRECT LINE',
-        'contact.title': 'Hobby Feedback or Work Inquiry',
-        'contact.sub': 'Pick a side, drop your Instagram handle or email, and leave a message. Or DM directly at @trvn___.',
-        'opt.hobby': 'HOBBY (FREE)',
-        'opt.work': 'WORK (PAID)',
-        'contact.send': 'Send →'
-      },
-      id: {
-        'hero.eyebrow': 'TREVEN // INDEKS',
-        'hero.title': 'Dua Sisi: Hobi & Kerja',
-        'hero.sub': 'Mini-game browser dan aplikasi web gratis di satu sisi; aplikasi berbayar, kopi, dan ekspor biji kopi di sisi lainnya.',
-        'filter.both': 'TAMPILAN GANDA',
-        'filter.hobby': 'HOBI (GRATIS)',
-        'filter.work': 'KERJA (BERBAYAR)',
-        'hobby.kicker': 'SISI 01 // HOBI',
-        'hobby.title': 'Aplikasi & Web Gratis',
-        'hobby.desc': 'Mini-game browser, utilitas olahraga, dan aplikasi web gratis.',
-        'hobby.badge': '100% GRATIS',
-        'tag.playable': 'MAIN DI BROWSER',
-        'tag.freeApp': 'WEB APP GRATIS',
-        'tag.freePwa': 'PWA GRATIS',
-        'tag.freeTool': 'ALAT GRATIS',
-        'hobby.minigameDesc': 'Minesweeper sawit (Seedling hingga Estate) dan arena tembak dengan auto-reload 8 peluru, mode LMG stress wall, serta papan peringkat.',
-        'hobby.smashDesc': 'Penghitung skor badminton, pembagi rotasi pemain multi-lapangan (3–6 lapangan), dan panduan berat raket serta tarikan senar.',
-        'hobby.pupDesc': 'Aplikasi PWA mobile dengan catatan harian, rekomendasi pola makan, chat global, grafik pengikut, pesan langsung, dan Trophy Room.',
-        'hobby.hppDesc': 'Kalkulator HPP bilingual (EN/ID) dengan daftar bahan baku, target margin, dan simulasi potongan harga marketplace.',
-        'cta.launchGame': 'Buka /minigame →',
-        'cta.requestLink': 'Minta Akses',
-        'cta.openApp': 'Buka Aplikasi ↗',
-        'work.kicker': 'SISI 02 // KERJA',
-        'work.title': 'Aplikasi Berbayar & Bisnis',
-        'work.desc': 'SaaS komersial untuk seller, kopi specialty, dan ekspor biji kopi hijau.',
-        'work.badge': 'BERBAYAR / KOMERSIAL',
-        'tag.paidSaas': 'SAAS BERBAYAR · PAKET TOKEN',
-        'tag.paidApp': 'APLIKASI BERBAYAR · F&B / RETAIL',
-        'tag.coffeeBrand': 'KOPI & KATERING',
-        'tag.b2bExport': 'EKSPOR KOMODITAS B2B',
-        'work.resiDesc': 'Perekam video packing dan unboxing retur otomatis lewat scan barcode resi dan gestur jempol, terhubung langsung ke Google Drive pengguna.',
-        'work.stockDesc': 'Sistem stok dan HPP resep otomatis (g/kg & ml/L), stok opname, cetak label resi, sinkronisasi offline, dan laporan laba rugi bulanan.',
-        'work.fynestDesc': 'Kopi dan teh specialty kemasan cup 12oz, botol 250ml, dan botol 1L (Arabica Aceh Gayo, Robusta Bourbon, Matcha Latte, Thai Tea) untuk harian & katering acara.',
-        'work.tradelinkDesc': 'Eksportir biji kopi hijau Indonesia spesialis Grade 1 Arabica Aceh Gayo untuk roastery dan importir kopi internasional.',
-        'cta.inquirePlan': 'Tanya Paket / Akses →',
-        'cta.orderCatering': 'Pesan / Katering',
-        'cta.visitSite': 'Kunjungi Situs ↗',
-        'contact.eyebrow': 'JALUR LANGSUNG',
-        'contact.title': 'Masukan Hobi atau Pertanyaan Kerja',
-        'contact.sub': 'Pilih sisi Hobi atau Kerja, tulis Instagram atau email Anda, lalu kirim pesan. Atau DM langsung ke @trvn___.',
-        'opt.hobby': 'HOBI (GRATIS)',
-        'opt.work': 'KERJA (BERBAYAR)',
-        'contact.send': 'Kirim →'
-      }
-    };
-
-    let currentLang = 'en';
-    function switchLang(lang) {
-      currentLang = lang;
-      htmlEl.setAttribute('lang', lang);
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lang === lang);
-      });
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (i18n[lang][key]) el.textContent = i18n[lang][key];
-      });
-      playSfx(600, 0.025);
-    }
-
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchLang(btn.dataset.lang));
-    });
-
-    /* =========================================
-       3. SPLIT VIEW / HOBBY / WORK FILTER
-       ========================================= */
-    const dualGrid = document.getElementById('dualGrid');
-    const colHobby = document.getElementById('colHobby');
-    const colWork = document.getElementById('colWork');
-
-    document.querySelectorAll('.side-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const filter = tab.dataset.filter;
-        document.querySelectorAll('.side-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        if (filter === 'both') {
-          colHobby.classList.remove('hidden');
-          colWork.classList.remove('hidden');
-          dualGrid.classList.remove('single-col');
-        } else if (filter === 'hobby') {
-          colHobby.classList.remove('hidden');
-          colWork.classList.add('hidden');
-          dualGrid.classList.add('single-col');
-        } else {
-          colHobby.classList.add('hidden');
-          colWork.classList.remove('hidden');
-          dualGrid.classList.add('single-col');
+    (function () {
+      const dict = {
+        en: {
+          nav_contact: "CONTACT",
+          hero_desc: "Free browser utilities and mini-games on one side. Practical commercial web apps for merchants and sellers on the other.",
+          hobby_title: "01 // HOBBY",
+          hobby_tag: "FREE APPS & WEB",
+          work_title: "02 // WORK",
+          work_tag: "PAID COMMERCIAL APPS",
+          desc_sawit: "Grid deduction minesweeper mini-game with Seedling, Plantation, and Estate boards plus synced leaderboard.",
+          desc_range: "Browser target range with 8-round reload mode, Precision mode, and unlimited-ammo LMG Stress Mode.",
+          desc_pup: "Social tracking progressive web app with Google sign-in, achievements, direct messaging, and global chat.",
+          meta_smash: "WEB UTILITY",
+          desc_smash: "Badminton match scorekeeper, balanced multi-court team picker, and beginner racket spec guide (3U/4U, balance, tension).",
+          desc_stockgw: "Cloud-synced inventory, stock opname, and POS app with F&B and Regular modes, expiration tracking, recipe auto-deduction, barcode/QR, and offline sync.",
+          desc_resigw: "Packing and return unboxing video recorder for e-commerce sellers via barcode scanning, gesture stop triggers, offline queue, and Google Drive upload.",
+          custom_name: "Custom Web App / Utility",
+          custom_meta: "INQUIRE ↓",
+          desc_custom: "Need a lightweight POS, stock tracker, or internal browser tool tailored to your workflow? Send a direct inquiry below.",
+          contact_title: "DIRECT MESSAGE & INQUIRY",
+          contact_sub: "Questions about StockGW, ResiGW, custom tools, or bug reports—drop a note here or DM @trvn___.",
+          ph_name: "Your name",
+          ph_contact: "Instagram / WhatsApp / Email",
+          ph_msg: "Write your message...",
+          btn_send: "SEND MESSAGE",
+          sent_ok: "Message received.",
+          sent_err: "Failed to send. Please try again."
+        },
+        id: {
+          nav_contact: "KONTAK",
+          hero_desc: "Utilitas browser dan mini-game gratis di satu sisi. Aplikasi web komersial praktis untuk merchant dan seller di sisi lainnya.",
+          hobby_title: "01 // HOBBY",
+          hobby_tag: "APLIKASI & WEB GRATIS",
+          work_title: "02 // WORK",
+          work_tag: "APLIKASI KOMERSIAL BERBAYAR",
+          desc_sawit: "Mini-game minesweeper dengan mode Seedling, Plantation, dan Estate serta papan skor tersinkronisasi.",
+          desc_range: "Game tembak target browser dengan mode 8 peluru, Precision, dan LMG Stress Mode peluru tak terbatas.",
+          desc_pup: "Aplikasi web progresif pelacakan sosial dengan login Google, achievement, pesan langsung, dan global chat.",
+          meta_smash: "UTILITAS WEB",
+          desc_smash: "Pencatat skor badminton, pembagi tim multi-lapangan otomatis, dan panduan spek raket pemula (3U/4U, balance, tarikan senar).",
+          desc_stockgw: "Aplikasi stok opname, inventaris cloud, dan POS dengan mode F&B & Regular, tanggal kedaluwarsa, potong resep otomatis, barcode/QR, dan mode offline.",
+          desc_resigw: "Perekam video packing dan unboxing retur untuk seller e-commerce dengan scan resi, gesture stop, antrean offline, dan upload Google Drive.",
+          custom_name: "Pembuatan Web App / Utilitas",
+          custom_meta: "TANYA ↓",
+          desc_custom: "Butuh POS ringan, pencatat stok, atau alat browser khusus untuk operasional Anda? Kirim pesan di bawah.",
+          contact_title: "PESAN LANGSUNG & PERTANYAAN",
+          contact_sub: "Pertanyaan seputar StockGW, ResiGW, pembuatan web, atau laporan bug—tulis di sini atau DM @trvn___.",
+          ph_name: "Nama Anda",
+          ph_contact: "Instagram / WhatsApp / Email",
+          ph_msg: "Tulis pesan Anda...",
+          btn_send: "KIRIM PESAN",
+          sent_ok: "Pesan terkirim.",
+          sent_err: "Gagal mengirim. Silakan coba lagi."
         }
-        playSfx(540, 0.025);
-      });
-    });
+      };
 
-    function selectTrack(track) {
-      document.getElementById('trackSelect').value = track;
-      playSfx(560, 0.025);
-    }
+      let lang = localStorage.getItem("onlyven_lang") || "en";
+      let theme = localStorage.getItem("onlyven_theme") || "dark";
 
-    /* =========================================
-       4. INQUIRY / FEEDBACK FORM
-       ========================================= */
-    document.getElementById('inquiryForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById('formStatus');
-      const track = document.getElementById('trackSelect').value;
-      const sender = document.getElementById('senderInput').value.trim();
-      const message = document.getElementById('messageInput').value.trim();
-      if (!sender || !message) return;
+      const themeBtn = document.getElementById("themeToggle");
+      const langBtn = document.getElementById("langToggle");
 
-      const body = new URLSearchParams({
-        inquiry_submit: '1',
-        track,
-        sender,
-        message
-      });
+      function applyTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        themeBtn.textContent = t === "dark" ? "LIGHT" : "DARK";
+        localStorage.setItem("onlyven_theme", t);
+      }
 
-      try {
-        const res = await fetch(window.location.pathname, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body
+      function applyLang(l) {
+        const copy = dict[l] || dict.en;
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (copy[key]) el.textContent = copy[key];
         });
-        const data = await res.json();
-        if (data && data.ok) {
-          statusEl.textContent = currentLang === 'en'
-            ? 'Sent! Message recorded.'
-            : 'Terkirim! Pesan berhasil dicatat.';
-          document.getElementById('messageInput').value = '';
-          playSfx(740, 0.04);
-          return;
-        }
-      } catch (err) {}
-
-      statusEl.textContent = currentLang === 'en'
-        ? 'Saved locally — you can also DM @trvn___ on Instagram.'
-        : 'Tersimpan — Anda juga bisa DM langsung ke @trvn___ di Instagram.';
-    });
-
-    /* =========================================
-       5. WALKING PIXEL DUCK PET (FIXED BOUNDS)
-       ========================================= */
-    const duckLane = document.getElementById('duckLane');
-    const duckPet = document.getElementById('duckPet');
-    const duckBubble = document.getElementById('duckBubble');
-    let duckX = 12;
-    let duckDir = 1;
-    let duckBob = 0;
-    let bubbleTimer = null;
-
-    function triggerDuckReaction(text = 'QUACK!') {
-      duckBubble.textContent = text;
-      duckBubble.classList.add('show');
-      clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1400);
-    }
-
-    duckPet.addEventListener('click', () => {
-      duckDir *= -1;
-      duckPet.classList.toggle('flip', duckDir < 0);
-      playSfx(620, 0.06, 'sawtooth', 0.04);
-      setTimeout(() => playSfx(520, 0.07, 'sawtooth', 0.035), 65);
-      triggerDuckReaction('QUACK!');
-    });
-
-    let lastTime = performance.now();
-    function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      const laneW = duckLane.clientWidth || window.innerWidth;
-      const duckW = duckPet.offsetWidth || 36;
-      const minX = 12;
-      const maxX = Math.max(minX + 20, laneW - duckW - 12);
-
-      duckX += duckDir * 38 * dt;
-      duckBob += dt * 10;
-
-      if (duckX >= maxX) {
-        duckX = maxX;
-        duckDir = -1;
-        duckPet.classList.add('flip');
-      } else if (duckX <= minX) {
-        duckX = minX;
-        duckDir = 1;
-        duckPet.classList.remove('flip');
+        document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+          const key = el.getAttribute("data-i18n-ph");
+          if (copy[key]) el.setAttribute("placeholder", copy[key]);
+        });
+        langBtn.textContent = l === "en" ? "BAHASA ID" : "ENGLISH";
+        localStorage.setItem("onlyven_lang", l);
       }
 
-      const hop = Math.abs(Math.sin(duckBob)) * 3;
-      duckPet.style.transform = `translate3d(${duckX.toFixed(1)}px, ${(-hop).toFixed(1)}px, 0)`;
+      themeBtn.addEventListener("click", () => {
+        theme = theme === "dark" ? "light" : "dark";
+        applyTheme(theme);
+      });
 
-      requestAnimationFrame(loop);
-    }
+      langBtn.addEventListener("click", () => {
+        lang = lang === "en" ? "id" : "en";
+        applyLang(lang);
+      });
 
-    requestAnimationFrame(loop);
+      applyTheme(theme);
+      applyLang(lang);
+
+      // Async contact submit
+      const form = document.getElementById("contactForm");
+      const feedback = document.getElementById("formFeedback");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        feedback.textContent = "...";
+        feedback.className = "status-msg";
+        try {
+          const res = await fetch(window.location.pathname, {
+            method: "POST",
+            headers: { "X-Requested-With": "fetch" },
+            body: new FormData(form)
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            form.reset();
+            feedback.textContent = (dict[lang] || dict.en).sent_ok;
+            feedback.className = "status-msg";
+          } else {
+            feedback.textContent = data.error || (dict[lang] || dict.en).sent_err;
+            feedback.className = "status-err";
+          }
+        } catch (_) {
+          feedback.textContent = (dict[lang] || dict.en).sent_err;
+          feedback.className = "status-err";
+        }
+      });
+
+      // Walking duck pet bounded inside viewport
+      const duck = document.getElementById("duck-pet");
+      let x = 20;
+      let dir = 1;
+      const speed = 0.75;
+
+      function walkDuck() {
+        const maxX = Math.max(20, window.innerWidth - 48);
+        x += speed * dir;
+        if (x >= maxX) {
+          x = maxX;
+          dir = -1;
+        } else if (x <= 12) {
+          x = 12;
+          dir = 1;
+        }
+        duck.style.transform = `translateX(${x}px) scaleX(${dir})`;
+        requestAnimationFrame(walkDuck);
+      }
+      requestAnimationFrame(walkDuck);
+    })();
   </script>
 </body>
 </html>
