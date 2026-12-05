@@ -256,8 +256,22 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     }
-    .pill-btn:hover { border-color: var(--border-strong); }
+    .pill-btn:hover:not(:disabled) { border-color: var(--border-strong); }
+    .pill-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .pill-btn.reload-ready {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+    .pill-btn.reloading-active {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #FFFFFF;
+    }
     .sfx-off { color: var(--ink-muted); }
 
     .lang-group {
@@ -451,6 +465,8 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       border-radius: 10px;
       padding: 16px;
       margin-bottom: 18px;
+      user-select: none;
+      -webkit-user-select: none;
     }
     @media (min-width: 768px) {
       .panel { padding: 20px; }
@@ -540,7 +556,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.1s ease;
+      transition: background-color 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
     }
     .tile:hover:not(.revealed) {
       border-color: var(--emerald);
@@ -549,6 +565,16 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       background: var(--surface-sub);
       border-color: var(--border);
       cursor: default;
+    }
+    .tile.revealed.chordable {
+      cursor: pointer;
+    }
+    .tile.revealed.chordable:hover {
+      border-color: var(--emerald);
+    }
+    .tile.chord-hint {
+      border-color: var(--orange) !important;
+      transform: scale(0.93);
     }
     .tile.flagged {
       border-color: var(--emerald);
@@ -591,6 +617,8 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       font-family: var(--font-mono);
       font-size: 12px;
       outline: none;
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     /* Ballistic Range Canvas */
@@ -599,7 +627,10 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       border-radius: 8px;
       overflow: hidden;
       border: 1px solid var(--border-strong);
-      background: #0F1115;
+      background: #0F131C;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     #rangeCanvas {
       display: block;
@@ -607,12 +638,15 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       height: 360px;
       cursor: crosshair;
       touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     @media (min-width: 768px) {
       #rangeCanvas { height: 420px; }
     }
 
-    /* Leaderboard Card (Clean, Zero Internal Code Labels) */
+    /* Leaderboard Card */
     .lb-panel {
       background: var(--surface);
       backdrop-filter: blur(8px);
@@ -811,13 +845,13 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
               </div>
               <h2 class="game-title">Ballistic Range</h2>
               <p class="game-desc" data-i18n="hub.desc2">
-                8-round auto-reload target practice across Timed, Precision, and Endless modes—or switch to the unlimited LMG Stress Wall.
+                8-round auto-reload target practice across Timed, Precision, and Endless modes—or switch to the unlimited LMG Stress Swarm.
               </p>
               <div class="mode-pills">
                 <span class="mode-pill">Timed (30s)</span>
                 <span class="mode-pill">Precision</span>
                 <span class="mode-pill">Endless</span>
-                <span class="mode-pill">LMG Stress Wall</span>
+                <span class="mode-pill">LMG Stress</span>
               </div>
             </div>
             <button type="button" class="play-launch-btn btn-orange" id="openRangeBtn" data-i18n="hub.play2">
@@ -847,7 +881,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             <div class="hud-strip">
               <div class="hud-box">🌴 <span id="sawitMinesLeft">10</span></div>
               <div class="hud-box">⏱ <span id="sawitTimer">0s</span></div>
-              <button type="button" class="pill-btn" id="sawitTouchModeBtn" data-i18n="sawit.modeDig">TAP: DIG</button>
+              <button type="button" class="pill-btn" id="sawitTouchModeBtn">TAP: DIG</button>
               <button type="button" class="pill-btn" id="sawitRestartBtn" data-i18n="sawit.restart">Restart</button>
             </div>
           </div>
@@ -866,7 +900,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
           </div>
         </div>
 
-        <!-- Sawit Leaderboard (No Internal Code/Filename Exposed) -->
+        <!-- Sawit Leaderboard -->
         <div class="lb-panel">
           <div class="lb-header">
             <h2 class="lb-title" data-i18n="lb.sawitTitle">FASTEST SAWIT CLEARANCES</h2>
@@ -885,7 +919,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
           <div class="eyebrow" style="margin:0;">02 // BALLISTIC RANGE</div>
         </div>
 
-        <div class="panel">
+        <div class="panel" id="rangePanel">
           <div class="toolbar">
             <div class="tier-group" id="rangeModeGroup">
               <button type="button" class="tier-btn active-orange" data-mode="Timed">Timed (30s)</button>
@@ -903,7 +937,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             </div>
           </div>
 
-          <div class="range-wrap">
+          <div class="range-wrap" id="rangeWrap">
             <canvas id="rangeCanvas"></canvas>
           </div>
 
@@ -1126,7 +1160,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
           'hub.desc1': 'Clear the plantation without triggering hidden sawit palms. Choose from Biji Sawit, Anak Sawit, or Raja Sawit tiers.',
           'hub.play1': 'Play Sawit Sweeper →',
           'hub.tag2': 'SHOOTING RANGE',
-          'hub.desc2': '8-round auto-reload target practice across Timed, Precision, and Endless modes—or switch to the unlimited LMG Stress Wall.',
+          'hub.desc2': '8-round auto-reload target practice across Timed, Precision, and Endless modes—or switch to the unlimited LMG Stress Swarm.',
           'hub.play2': 'Play Ballistic Range →',
           'nav.backList': '← Games List',
           'sawit.restart': 'Restart',
@@ -1146,7 +1180,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
           'hub.desc1': 'Bersihkan lahan tanpa meledakkan pohon sawit tersembunyi. Tersedia tingkat Biji Sawit, Anak Sawit, dan Raja Sawit.',
           'hub.play1': 'Main Sawit Sweeper →',
           'hub.tag2': 'ARENA TEMBAK',
-          'hub.desc2': 'Latihan tembak 8 peluru auto-reload dalam mode Timed, Precision, Endless—atau mode LMG Stress Wall tanpa batas peluru.',
+          'hub.desc2': 'Latihan tembak 8 peluru auto-reload dalam mode Timed, Precision, Endless—atau mode LMG Stress Swarm tanpa batas peluru.',
           'hub.play2': 'Main Ballistic Range →',
           'nav.backList': '← Daftar Game',
           'sawit.restart': 'Ulangi',
@@ -1182,6 +1216,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             if (dict[lang][key]) el.textContent = dict[lang][key];
           });
           updateTapModeLabel();
+          updateRangeReloadButton();
         });
       });
 
@@ -1212,7 +1247,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       document.getElementById('backFromRange').addEventListener('click', () => showView('hub'));
 
       /* =========================================
-         4. LEADERBOARD SYNC (NO INTERNAL CODE SHOWN)
+         4. LEADERBOARD SYNC
          ========================================= */
       let leaderboardData = {
         sawit: [
@@ -1322,7 +1357,6 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       }
 
       async function postScoreToServer(game, name, tier, value) {
-        // Optimistic local update
         if (game === 'sawit') {
           leaderboardData.sawit.push({ name, tier, value });
           leaderboardData.sawit.sort((a, b) => a.value - b.value);
@@ -1358,7 +1392,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       fetchScoresFromServer();
 
       /* =========================================
-         5. SAWIT SWEEPER (BIJI / ANAK / RAJA SAWIT)
+         5. SAWIT SWEEPER (WITH CHORDING / QUICK-CLEAR)
          ========================================= */
       const SAWIT_TIERS = {
         'Biji Sawit': { rows: 9, cols: 9, mines: 10 },
@@ -1396,6 +1430,39 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
 
       document.getElementById('sawitRestartBtn').addEventListener('click', initSawitGame);
 
+      function getSawitNeighbors(r, c) {
+        const cfg = SAWIT_TIERS[currentSawitTier];
+        const list = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < cfg.rows && nc >= 0 && nc < cfg.cols) {
+              list.push(sawitBoard[nr][nc]);
+            }
+          }
+        }
+        return list;
+      }
+
+      function refreshChordableStates() {
+        const cfg = SAWIT_TIERS[currentSawitTier];
+        for (let r = 0; r < cfg.rows; r++) {
+          for (let c = 0; c < cfg.cols; c++) {
+            const cell = sawitBoard[r][c];
+            if (!cell.revealed || cell.adj <= 0) {
+              cell.el.classList.remove('chordable');
+              continue;
+            }
+            const neighbors = getSawitNeighbors(r, c);
+            const flagCount = neighbors.filter(n => n.flagged).length;
+            const hasClosed = neighbors.some(n => !n.revealed && !n.flagged);
+            cell.el.classList.toggle('chordable', flagCount === cell.adj && hasClosed);
+          }
+        }
+      }
+
       function initSawitGame() {
         clearInterval(sawitInterval);
         sawitInterval = null;
@@ -1420,6 +1487,12 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             el.type = 'button';
             el.className = 'tile';
             el.addEventListener('click', () => {
+              if (sawitOver) return;
+              const cell = sawitBoard[r][c];
+              if (cell.revealed) {
+                if (cell.adj > 0) chordSawitCell(r, c);
+                return;
+              }
               if (tapModeFlag) {
                 toggleSawitFlag(r, c);
               } else {
@@ -1428,7 +1501,13 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             });
             el.addEventListener('contextmenu', (e) => {
               e.preventDefault();
-              toggleSawitFlag(r, c);
+              if (sawitOver) return;
+              const cell = sawitBoard[r][c];
+              if (cell.revealed && cell.adj > 0) {
+                chordSawitCell(r, c);
+              } else {
+                toggleSawitFlag(r, c);
+              }
             });
             sawitGridEl.appendChild(el);
             row.push({ r, c, mine: false, revealed: false, flagged: false, adj: 0, el });
@@ -1452,16 +1531,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         for (let r = 0; r < cfg.rows; r++) {
           for (let c = 0; c < cfg.cols; c++) {
             if (sawitBoard[r][c].mine) continue;
-            let count = 0;
-            for (let dr = -1; dr <= 1; dr++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                const nr = r + dr, nc = c + dc;
-                if (nr >= 0 && nr < cfg.rows && nc >= 0 && nc < cfg.cols && sawitBoard[nr][nc].mine) {
-                  count++;
-                }
-              }
-            }
-            sawitBoard[r][c].adj = count;
+            sawitBoard[r][c].adj = getSawitNeighbors(r, c).filter(n => n.mine).length;
           }
         }
       }
@@ -1477,6 +1547,54 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         const cfg = SAWIT_TIERS[currentSawitTier];
         sawitMinesLeftEl.textContent = String(Math.max(0, cfg.mines - sawitFlags));
         playTone(460, 0.03);
+        refreshChordableStates();
+      }
+
+      function triggerSawitExplosion(hitCell) {
+        sawitOver = true;
+        clearInterval(sawitInterval);
+        hitCell.el.classList.add('revealed', 'boom');
+        hitCell.el.textContent = '🌴';
+        playTone(110, 0.25, 'sawtooth', 0.08);
+        sawitBoard.forEach(row => row.forEach(item => {
+          item.el.classList.remove('chordable');
+          if (item.mine && item !== hitCell) {
+            item.el.classList.add('revealed');
+            item.el.textContent = '🌴';
+          }
+        }));
+      }
+
+      function chordSawitCell(r, c) {
+        if (sawitOver) return;
+        const cell = sawitBoard[r][c];
+        if (!cell.revealed || cell.adj <= 0) return;
+
+        const neighbors = getSawitNeighbors(r, c);
+        const flaggedNeighbors = neighbors.filter(n => n.flagged);
+        const closedUnflagged = neighbors.filter(n => !n.revealed && !n.flagged);
+
+        if (closedUnflagged.length === 0) return;
+
+        if (flaggedNeighbors.length !== cell.adj) {
+          closedUnflagged.forEach(n => {
+            n.el.classList.add('chord-hint');
+            setTimeout(() => n.el.classList.remove('chord-hint'), 180);
+          });
+          playTone(230, 0.04, 'sine', 0.03);
+          return;
+        }
+
+        const trippedMine = closedUnflagged.find(n => n.mine);
+        if (trippedMine) {
+          triggerSawitExplosion(trippedMine);
+          return;
+        }
+
+        closedUnflagged.forEach(n => floodReveal(n.r, n.c));
+        playTone(690, 0.035);
+        refreshChordableStates();
+        checkSawitWin();
       }
 
       function handleSawitReveal(r, c) {
@@ -1494,27 +1612,17 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         }
 
         if (cell.mine) {
-          sawitOver = true;
-          clearInterval(sawitInterval);
-          cell.el.classList.add('revealed', 'boom');
-          cell.el.textContent = '🌴';
-          playTone(110, 0.25, 'sawtooth', 0.08);
-          sawitBoard.forEach(row => row.forEach(item => {
-            if (item.mine && item !== cell) {
-              item.el.classList.add('revealed');
-              item.el.textContent = '🌴';
-            }
-          }));
+          triggerSawitExplosion(cell);
           return;
         }
 
         floodReveal(r, c);
         playTone(620, 0.025);
+        refreshChordableStates();
         checkSawitWin();
       }
 
       function floodReveal(startR, startC) {
-        const cfg = SAWIT_TIERS[currentSawitTier];
         const stack = [[startR, startC]];
         while (stack.length) {
           const [r, c] = stack.pop();
@@ -1526,14 +1634,11 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             cell.el.textContent = String(cell.adj);
             cell.el.classList.add(`n${cell.adj}`);
           } else {
-            for (let dr = -1; dr <= 1; dr++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                const nr = r + dr, nc = c + dc;
-                if (nr >= 0 && nr < cfg.rows && nc >= 0 && nc < cfg.cols) {
-                  stack.push([nr, nc]);
-                }
+            getSawitNeighbors(r, c).forEach(n => {
+              if (!n.revealed && !n.flagged && !n.mine) {
+                stack.push([n.r, n.c]);
               }
-            }
+            });
           }
         }
       }
@@ -1570,29 +1675,75 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       });
 
       /* =========================================
-         6. BALLISTIC RANGE (8-RND + LMG STRESS WALL)
+         6. BALLISTIC RANGE + RELOAD ANIMATION
          ========================================= */
       const rangeCanvas = document.getElementById('rangeCanvas');
       const rCtx = rangeCanvas.getContext('2d');
+      const MAX_MAG = 8;
+      const RELOAD_DURATION = 0.68;
+
       let rangeMode = 'Timed';
       let rangeScore = 0;
-      let rangeAmmo = 8;
+      let rangeAmmo = MAX_MAG;
       let rangeReloading = false;
+      let reloadElapsed = 0;
+      let reloadFromAmmo = 0;
       let rangeClock = 30;
       let rangeTimerInt = null;
       let rangeOver = false;
+
       let targets = [];
-      let wallBlocks = [];
+      let bats = [];
+      let crates = [];
+      let tracers = [];
+      let casings = [];
+      let popups = [];
       let particles = [];
+
+      let muzzleFlash = 0;
+      let shakeTime = 0;
+      let gunRecoil = 0;
+      let beltFeedPhase = 0;
+      let lmgVentTimer = 0;
       let lmgFiring = false;
+      let outsidePressActive = false;
       let lastLmgShotTs = 0;
+      let pointerInsideCanvas = false;
+      let pointerPos = { x: 320, y: 190 };
 
       const rangeScoreEl = document.getElementById('rangeScore');
       const rangeAmmoEl = document.getElementById('rangeAmmo');
       const rangeClockEl = document.getElementById('rangeClock');
       const rangeTimeBox = document.getElementById('rangeTimeBox');
+      const rangeReloadBtn = document.getElementById('rangeReloadBtn');
       const rangeEndBanner = document.getElementById('rangeEndBanner');
       const rangeEndText = document.getElementById('rangeEndText');
+
+      function updateRangeReloadButton() {
+        if (!rangeReloadBtn) return;
+        rangeReloadBtn.classList.remove('reload-ready', 'reloading-active');
+
+        if (rangeMode === 'LMG Stress') {
+          rangeReloadBtn.disabled = lmgVentTimer > 0;
+          rangeReloadBtn.textContent = lmgVentTimer > 0
+            ? (lang === 'id' ? 'DINGINKAN...' : 'VENTING...')
+            : (lang === 'id' ? 'Dinginkan [R]' : 'Vent Heat [R]');
+          return;
+        }
+
+        if (rangeReloading) {
+          rangeReloadBtn.disabled = true;
+          rangeReloadBtn.classList.add('reloading-active');
+          rangeReloadBtn.textContent = lang === 'id' ? 'MENGISI...' : 'RELOADING...';
+        } else if (rangeAmmo >= MAX_MAG) {
+          rangeReloadBtn.disabled = true;
+          rangeReloadBtn.textContent = dict[lang]['range.reload'];
+        } else {
+          rangeReloadBtn.disabled = false;
+          if (rangeAmmo <= 3) rangeReloadBtn.classList.add('reload-ready');
+          rangeReloadBtn.textContent = dict[lang]['range.reload'];
+        }
+      }
 
       function resizeRangeCanvas() {
         const rect = rangeCanvas.getBoundingClientRect();
@@ -1614,7 +1765,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         });
       });
 
-      document.getElementById('rangeReloadBtn').addEventListener('click', triggerReload);
+      rangeReloadBtn.addEventListener('click', triggerReload);
       document.getElementById('rangeRestartBtn').addEventListener('click', initRangeGame);
       window.addEventListener('keydown', (e) => {
         if (activeView === 'range' && (e.key === 'r' || e.key === 'R')) {
@@ -1623,37 +1774,71 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
       });
 
       function triggerReload() {
-        if (rangeMode === 'LMG Stress' || rangeReloading || rangeAmmo === 8) return;
+        if (rangeOver) return;
+
+        if (rangeMode === 'LMG Stress') {
+          if (lmgVentTimer > 0) return;
+          lmgVentTimer = 0.55;
+          gunRecoil = 0.6;
+          const w = rangeCanvas.clientWidth || 640;
+          const h = rangeCanvas.clientHeight || 380;
+          for (let i = 0; i < 14; i++) {
+            particles.push({
+              x: w - 120 + (Math.random() - 0.5) * 40,
+              y: h - 55,
+              vx: -30 - Math.random() * 80,
+              vy: -40 - Math.random() * 70,
+              life: 0.45,
+              color: 'rgba(203, 213, 225, 0.75)'
+            });
+          }
+          playTone(260, 0.14, 'triangle', 0.05);
+          updateRangeReloadButton();
+          return;
+        }
+
+        if (rangeReloading || rangeAmmo >= MAX_MAG) return;
+
         rangeReloading = true;
+        reloadElapsed = 0;
+        reloadFromAmmo = rangeAmmo;
         rangeAmmoEl.textContent = 'RLD...';
-        playTone(320, 0.08);
-        setTimeout(() => {
-          rangeAmmo = 8;
-          rangeReloading = false;
-          rangeAmmoEl.textContent = '8/8';
-          playTone(540, 0.06);
-        }, 550);
+        updateRangeReloadButton();
+
+        playTone(300, 0.06, 'triangle', 0.05);
       }
 
       function initRangeGame() {
         clearInterval(rangeTimerInt);
         rangeTimerInt = null;
         rangeScore = 0;
-        rangeAmmo = 8;
+        rangeAmmo = MAX_MAG;
         rangeReloading = false;
+        reloadElapsed = 0;
+        reloadFromAmmo = MAX_MAG;
         rangeOver = false;
+        lmgFiring = false;
+        outsidePressActive = false;
         targets = [];
-        wallBlocks = [];
+        bats = [];
+        crates = [];
+        tracers = [];
+        casings = [];
+        popups = [];
         particles = [];
+        muzzleFlash = 0;
+        shakeTime = 0;
+        gunRecoil = 0;
+        lmgVentTimer = 0;
         rangeEndBanner.classList.add('hidden');
         rangeScoreEl.textContent = '0';
 
         if (rangeMode === 'LMG Stress') {
           rangeAmmoEl.textContent = '∞';
           rangeTimeBox.style.display = 'none';
-          buildStressWall();
+          buildStressArena();
         } else {
-          rangeAmmoEl.textContent = '8/8';
+          rangeAmmoEl.textContent = `${MAX_MAG}/${MAX_MAG}`;
           rangeTimeBox.style.display = rangeMode === 'Timed' ? 'inline-flex' : 'none';
           rangeClock = 30;
           rangeClockEl.textContent = '30s';
@@ -1669,23 +1854,45 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             }, 1000);
           }
         }
+        updateRangeReloadButton();
       }
 
-      function buildStressWall() {
+      function spawnBat(fromEdge = false) {
         const w = rangeCanvas.clientWidth || 640;
         const h = rangeCanvas.clientHeight || 380;
-        const cols = 12;
-        const rows = 7;
-        const bw = (w - 40) / cols;
-        const bh = (h - 60) / rows;
-        wallBlocks = [];
-        for (let r = 0; r < rows; r++) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const x = fromEdge
+          ? (dir === 1 ? -24 : w + 24)
+          : 30 + Math.random() * Math.max(80, w - 60);
+        const y = 44 + Math.random() * Math.max(80, h * 0.56);
+        bats.push({
+          x,
+          y,
+          baseY: y,
+          vx: dir * (75 + Math.random() * 95),
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.95 + Math.random() * 0.35
+        });
+      }
+
+      function buildStressArena() {
+        const w = rangeCanvas.clientWidth || 640;
+        const h = rangeCanvas.clientHeight || 380;
+        bats = [];
+        crates = [];
+        for (let i = 0; i < 8; i++) {
+          spawnBat(false);
+        }
+        const cols = Math.max(6, Math.min(10, Math.floor((w - 48) / 62)));
+        const cwBox = (w - 48) / cols;
+        const chBox = 32;
+        for (let r = 0; r < 2; r++) {
           for (let c = 0; c < cols; c++) {
-            wallBlocks.push({
-              x: 20 + c * bw,
-              y: 30 + r * bh,
-              w: bw - 3,
-              h: bh - 3,
+            crates.push({
+              x: 24 + c * cwBox,
+              y: h - 42 - (r + 1) * (chBox + 4),
+              w: cwBox - 5,
+              h: chBox,
               hp: 2
             });
           }
@@ -1697,16 +1904,17 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         const h = rangeCanvas.clientHeight || 380;
         const r = rangeMode === 'Precision' ? 18 : 26;
         targets.push({
-          x: r + 20 + Math.random() * Math.max(60, w - (r + 20) * 2),
-          y: r + 20 + Math.random() * Math.max(60, h - (r + 20) * 2),
+          x: r + 24 + Math.random() * Math.max(60, w - (r + 24) * 2),
+          y: r + 48 + Math.random() * Math.max(60, h - (r + 48) - 48),
           r,
-          vx: rangeMode === 'Precision' ? (Math.random() - 0.5) * 140 : 0,
-          vy: rangeMode === 'Precision' ? (Math.random() - 0.5) * 90 : 0
+          vx: rangeMode === 'Precision' ? (Math.random() - 0.5) * 145 : 0,
+          vy: rangeMode === 'Precision' ? (Math.random() - 0.5) * 95 : 0
         });
       }
 
       function endRangeRound() {
         rangeOver = true;
+        lmgFiring = false;
         clearInterval(rangeTimerInt);
         if (rangeScore > 0 && rangeMode !== 'LMG Stress') {
           rangeEndText.textContent = lang === 'id'
@@ -1716,35 +1924,90 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         }
       }
 
-      function addBurst(x, y, color) {
-        for (let i = 0; i < 10; i++) {
+      function addBurst(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
           const a = Math.random() * Math.PI * 2;
-          const sp = 40 + Math.random() * 140;
-          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35, color });
+          const sp = 45 + Math.random() * 150;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.36, color });
         }
+      }
+
+      function addPopup(x, y, text, color) {
+        popups.push({ x, y, text, color, life: 0.55 });
+      }
+
+      function ejectBrassCasing(w, h) {
+        casings.push({
+          x: w - 88,
+          y: h - 48,
+          vx: 55 + Math.random() * 75,
+          vy: -130 - Math.random() * 65,
+          rot: Math.random() * Math.PI,
+          vrot: 14 + Math.random() * 10,
+          life: 0.55
+        });
       }
 
       function fireAt(x, y) {
         if (rangeOver) return;
+        const w = rangeCanvas.clientWidth || 640;
+        const h = rangeCanvas.clientHeight || 380;
 
         if (rangeMode === 'LMG Stress') {
+          muzzleFlash = 0.08;
+          gunRecoil = 1.0;
+          beltFeedPhase += 1;
+          ejectBrassCasing(w, h);
+          tracers.push({
+            x1: w - 115 + (Math.random() - 0.5) * 10,
+            y1: h - 54,
+            x2: x,
+            y2: y,
+            life: 0.09
+          });
           playLmgShot();
-          addBurst(x, y, '#FF5500');
-          for (let i = wallBlocks.length - 1; i >= 0; i--) {
-            const b = wallBlocks[i];
-            if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-              b.hp--;
-              rangeScore += 5;
+          shakeTime = 0.06;
+          addBurst(x, y, '#FF5500', 6);
+
+          let hitSomething = false;
+
+          for (let i = bats.length - 1; i >= 0; i--) {
+            const b = bats[i];
+            if (Math.abs(x - b.x) <= 24 * b.scale && Math.abs(y - b.y) <= 16 * b.scale) {
+              hitSomething = true;
+              addBurst(b.x, b.y, '#EF4444', 12);
+              addBurst(b.x, b.y, '#A855F7', 8);
+              addPopup(b.x, b.y - 8, '+15', '#FACC15');
+              bats.splice(i, 1);
+              spawnBat(true);
+              rangeScore += 15;
               rangeScoreEl.textContent = String(rangeScore);
-              if (b.hp <= 0) {
-                addBurst(b.x + b.w / 2, b.y + b.h / 2, '#9CA3AF');
-                wallBlocks.splice(i, 1);
-              }
               break;
             }
           }
-          if (wallBlocks.length === 0) {
-            buildStressWall();
+
+          if (!hitSomething) {
+            for (let i = crates.length - 1; i >= 0; i--) {
+              const c = crates[i];
+              if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
+                c.hp--;
+                rangeScore += 5;
+                rangeScoreEl.textContent = String(rangeScore);
+                if (c.hp <= 0) {
+                  addBurst(c.x + c.w / 2, c.y + c.h / 2, '#D97706', 12);
+                  addPopup(c.x + c.w / 2, c.y, '+10', '#FB923C');
+                  crates.splice(i, 1);
+                  if (bats.length < 12) spawnBat(true);
+                } else {
+                  addBurst(x, y, '#F59E0B', 5);
+                }
+                break;
+              }
+            }
+          }
+
+          if (crates.length === 0 && bats.length < 6) {
+            buildStressArena();
           }
           return;
         }
@@ -1756,7 +2019,19 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         }
 
         rangeAmmo--;
-        rangeAmmoEl.textContent = `${rangeAmmo}/8`;
+        rangeAmmoEl.textContent = `${rangeAmmo}/${MAX_MAG}`;
+        updateRangeReloadButton();
+
+        muzzleFlash = 0.08;
+        gunRecoil = 1.0;
+        ejectBrassCasing(w, h);
+        tracers.push({
+          x1: w - 95,
+          y1: h - 52,
+          x2: x,
+          y2: y,
+          life: 0.09
+        });
         playTone(210, 0.06, 'sawtooth', 0.06);
 
         let hit = false;
@@ -1764,10 +2039,12 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
           const t = targets[i];
           if (Math.hypot(x - t.x, y - t.y) <= t.r + 4) {
             hit = true;
-            addBurst(t.x, t.y, '#10B981');
+            const pts = rangeMode === 'Precision' ? 25 : 15;
+            addBurst(t.x, t.y, '#10B981', 12);
+            addPopup(t.x, t.y - 10, `+${pts}`, '#10B981');
             targets.splice(i, 1);
             spawnTarget();
-            rangeScore += rangeMode === 'Precision' ? 25 : 15;
+            rangeScore += pts;
             rangeScoreEl.textContent = String(rangeScore);
             break;
           }
@@ -1783,20 +2060,92 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         }
       }
 
-      let pointerPos = { x: 0, y: 0 };
-      rangeCanvas.addEventListener('pointerdown', (e) => {
+      function clearStraySelection() {
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && sel.rangeCount > 0) {
+          try { sel.removeAllRanges(); } catch (_) {}
+        }
+      }
+
+      function updatePointerCoords(clientX, clientY) {
         const rect = rangeCanvas.getBoundingClientRect();
-        pointerPos.x = e.clientX - rect.left;
-        pointerPos.y = e.clientY - rect.top;
+        const inside = (
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom
+        );
+        pointerPos.x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+        pointerPos.y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        return inside;
+      }
+
+      // Prevent native drag/selection lockouts when clicking outside and returning to canvas
+      rangeCanvas.addEventListener('dragstart', (e) => e.preventDefault());
+      rangeCanvas.addEventListener('selectstart', (e) => e.preventDefault());
+      rangeCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      window.addEventListener('pointerdown', (e) => {
+        if (activeView !== 'range') return;
+        const tag = e.target && e.target.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          clearStraySelection();
+        }
+        if (e.target !== rangeCanvas && tag !== 'BUTTON' && tag !== 'A' && tag !== 'INPUT') {
+          outsidePressActive = true;
+        }
+      });
+
+      rangeCanvas.addEventListener('pointerenter', () => { pointerInsideCanvas = true; });
+      rangeCanvas.addEventListener('pointerleave', () => {
+        if (!lmgFiring) pointerInsideCanvas = false;
+      });
+
+      rangeCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        clearStraySelection();
+        outsidePressActive = false;
+        pointerInsideCanvas = true;
+        updatePointerCoords(e.clientX, e.clientY);
         lmgFiring = true;
+        try { rangeCanvas.setPointerCapture(e.pointerId); } catch (_) {}
         fireAt(pointerPos.x, pointerPos.y);
       });
-      rangeCanvas.addEventListener('pointermove', (e) => {
-        const rect = rangeCanvas.getBoundingClientRect();
-        pointerPos.x = e.clientX - rect.left;
-        pointerPos.y = e.clientY - rect.top;
+
+      window.addEventListener('pointermove', (e) => {
+        if (activeView !== 'range') return;
+        const inside = updatePointerCoords(e.clientX, e.clientY);
+        if (inside) {
+          pointerInsideCanvas = true;
+          // If user accidentally pressed just outside the box and dragged in, engage immediately
+          if (outsidePressActive && e.buttons > 0) {
+            outsidePressActive = false;
+            lmgFiring = true;
+            fireAt(pointerPos.x, pointerPos.y);
+          }
+        } else if (!lmgFiring) {
+          pointerInsideCanvas = false;
+        }
+      }, { passive: true });
+
+      function stopAllRangeFiring(e) {
+        lmgFiring = false;
+        outsidePressActive = false;
+        if (e && typeof e.pointerId === 'number') {
+          try {
+            if (rangeCanvas.hasPointerCapture(e.pointerId)) {
+              rangeCanvas.releasePointerCapture(e.pointerId);
+            }
+          } catch (_) {}
+        }
+      }
+
+      window.addEventListener('pointerup', stopAllRangeFiring);
+      window.addEventListener('pointercancel', stopAllRangeFiring);
+      window.addEventListener('blur', () => {
+        lmgFiring = false;
+        outsidePressActive = false;
       });
-      window.addEventListener('pointerup', () => { lmgFiring = false; });
 
       document.getElementById('rangeScoreForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1806,32 +2155,383 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
         await postScoreToServer('range', name, rangeMode, rangeScore);
       });
 
+      function drawRangeBackdrop(w, h) {
+        const wallGrad = rCtx.createLinearGradient(0, 0, 0, h);
+        wallGrad.addColorStop(0, '#121722');
+        wallGrad.addColorStop(0.76, '#182030');
+        wallGrad.addColorStop(1, '#0F131B');
+        rCtx.fillStyle = wallGrad;
+        rCtx.fillRect(0, 0, w, h);
+
+        // Overhead acoustic ceiling baffles
+        rCtx.fillStyle = '#0B0E15';
+        rCtx.fillRect(0, 0, w, 28);
+        const baffleStep = 76;
+        for (let bx = 18; bx < w; bx += baffleStep) {
+          rCtx.fillStyle = '#1F2737';
+          rCtx.fillRect(bx, 6, 44, 16);
+          const spotGrad = rCtx.createLinearGradient(bx + 22, 22, bx + 22, h * 0.78);
+          spotGrad.addColorStop(0, 'rgba(255, 185, 95, 0.10)');
+          spotGrad.addColorStop(1, 'rgba(255, 185, 95, 0)');
+          rCtx.fillStyle = spotGrad;
+          rCtx.beginPath();
+          rCtx.moveTo(bx + 8, 22);
+          rCtx.lineTo(bx + 36, 22);
+          rCtx.lineTo(bx + 76, h * 0.78);
+          rCtx.lineTo(bx - 32, h * 0.78);
+          rCtx.closePath();
+          rCtx.fill();
+        }
+
+        // Vertical lane dividers & distance markers
+        const lanes = 4;
+        rCtx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+        rCtx.lineWidth = 1;
+        rCtx.font = '700 10px "JetBrains Mono", monospace';
+        rCtx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+
+        for (let i = 1; i < lanes; i++) {
+          const lx = (w / lanes) * i;
+          rCtx.beginPath();
+          rCtx.moveTo(lx, 28);
+          rCtx.lineTo(lx, h - 42);
+          rCtx.stroke();
+        }
+
+        const markers = [
+          { y: h * 0.30, label: '30M' },
+          { y: h * 0.54, label: '20M' },
+          { y: h * 0.76, label: '10M' }
+        ];
+        markers.forEach(m => {
+          rCtx.beginPath();
+          rCtx.moveTo(14, m.y);
+          rCtx.lineTo(w - 14, m.y);
+          rCtx.stroke();
+          rCtx.fillText(m.label, 16, m.y - 4);
+        });
+
+        // Concrete shooting range floor
+        const floorY = h - 42;
+        rCtx.fillStyle = '#111621';
+        rCtx.fillRect(0, floorY, w, 42);
+        rCtx.strokeStyle = 'rgba(255, 85, 0, 0.35)';
+        rCtx.lineWidth = 2;
+        rCtx.beginPath();
+        rCtx.moveTo(0, floorY);
+        rCtx.lineTo(w, floorY);
+        rCtx.stroke();
+
+        if (muzzleFlash > 0) {
+          const flashGrad = rCtx.createRadialGradient(w - 110, h - 54, 8, w - 110, h - 54, w * 0.45);
+          flashGrad.addColorStop(0, `rgba(255, 165, 55, ${(muzzleFlash * 3.8).toFixed(2)})`);
+          flashGrad.addColorStop(1, 'rgba(255, 85, 0, 0)');
+          rCtx.fillStyle = flashGrad;
+          rCtx.fillRect(0, 0, w, h);
+        }
+      }
+
+      function drawBat(b) {
+        const wingY = Math.sin(b.phase) * 7 * b.scale;
+        const s = b.scale;
+        rCtx.save();
+        rCtx.translate(b.x, b.y);
+
+        rCtx.fillStyle = '#3B2F4A';
+        rCtx.strokeStyle = '#181222';
+        rCtx.lineWidth = 1.5;
+
+        rCtx.beginPath();
+        rCtx.moveTo(-4 * s, 0);
+        rCtx.quadraticCurveTo(-16 * s, (-12 + wingY) * s, -24 * s, (-2 + wingY) * s);
+        rCtx.lineTo(-15 * s, 5 * s);
+        rCtx.lineTo(-9 * s, 2 * s);
+        rCtx.closePath();
+        rCtx.fill();
+        rCtx.stroke();
+
+        rCtx.beginPath();
+        rCtx.moveTo(4 * s, 0);
+        rCtx.quadraticCurveTo(16 * s, (-12 + wingY) * s, 24 * s, (-2 + wingY) * s);
+        rCtx.lineTo(15 * s, 5 * s);
+        rCtx.lineTo(9 * s, 2 * s);
+        rCtx.closePath();
+        rCtx.fill();
+        rCtx.stroke();
+
+        rCtx.fillStyle = '#4C3B63';
+        rCtx.beginPath();
+        rCtx.arc(0, 0, 6.5 * s, 0, Math.PI * 2);
+        rCtx.fill();
+
+        rCtx.beginPath();
+        rCtx.moveTo(-5 * s, -4 * s);
+        rCtx.lineTo(-3 * s, -10 * s);
+        rCtx.lineTo(-1 * s, -5 * s);
+        rCtx.moveTo(5 * s, -4 * s);
+        rCtx.lineTo(3 * s, -10 * s);
+        rCtx.lineTo(1 * s, -5 * s);
+        rCtx.fill();
+
+        rCtx.fillStyle = '#FF5500';
+        rCtx.fillRect(-3 * s, -2 * s, 2 * s, 2 * s);
+        rCtx.fillRect(1.5 * s, -2 * s, 2 * s, 2 * s);
+
+        rCtx.restore();
+      }
+
+      function drawWeaponAndAmmoHud(w, h) {
+        const reloadProg = rangeReloading ? Math.min(1, reloadElapsed / RELOAD_DURATION) : 0;
+
+        // 1. Bottom-Left 8-Round Brass Shell Strip
+        rCtx.save();
+        if (rangeMode === 'LMG Stress') {
+          rCtx.font = '700 11px "JetBrains Mono", monospace';
+          rCtx.fillStyle = lmgVentTimer > 0 ? '#38BDF8' : '#FF5500';
+          const beltLabel = lmgVentTimer > 0 ? 'COOLING BARREL...' : 'BELT-FED // UNLIMITED';
+          rCtx.fillText(beltLabel, 16, h - 15);
+        } else {
+          const displayedShells = rangeReloading
+            ? Math.min(MAX_MAG, reloadFromAmmo + Math.floor(reloadProg * (MAX_MAG - reloadFromAmmo + 1)))
+            : rangeAmmo;
+
+          for (let i = 0; i < MAX_MAG; i++) {
+            const sx = 16 + i * 14;
+            const sy = h - 28;
+            const loaded = i < displayedShells;
+
+            rCtx.fillStyle = loaded ? '#F59E0B' : 'rgba(148, 163, 184, 0.16)';
+            rCtx.fillRect(sx, sy + 5, 8, 14);
+
+            rCtx.fillStyle = loaded ? '#FF5500' : 'rgba(148, 163, 184, 0.10)';
+            rCtx.beginPath();
+            rCtx.moveTo(sx, sy + 5);
+            rCtx.lineTo(sx + 4, sy);
+            rCtx.lineTo(sx + 8, sy + 5);
+            rCtx.closePath();
+            rCtx.fill();
+          }
+        }
+        rCtx.restore();
+
+        // 2. Bottom-Right Tactical Weapon Viewmodel with Reload Animation
+        rCtx.save();
+        let gunX = w - 68;
+        let gunY = h - 14 + gunRecoil * 8;
+        let tilt = -0.12 - gunRecoil * 0.18;
+        let slideBack = gunRecoil * 12;
+        let magOffsetY = 0;
+
+        if (rangeReloading) {
+          if (reloadProg < 0.35) {
+            const t = reloadProg / 0.35;
+            tilt = -0.12 - t * 0.42;
+            gunY -= t * 8;
+            magOffsetY = t * 38;
+          } else if (reloadProg < 0.72) {
+            const t = (reloadProg - 0.35) / 0.37;
+            tilt = -0.54 + t * 0.25;
+            gunY -= 8 - t * 3;
+            magOffsetY = (1 - t) * 34;
+          } else {
+            const t = (reloadProg - 0.72) / 0.28;
+            tilt = -0.29 + t * 0.17;
+            gunY -= 5 * (1 - t);
+            slideBack = Math.sin(t * Math.PI) * 14;
+          }
+        }
+
+        rCtx.translate(gunX, gunY);
+        rCtx.rotate(tilt);
+
+        if (rangeMode === 'LMG Stress') {
+          rCtx.fillStyle = '#1E293B';
+          rCtx.strokeStyle = '#475569';
+          rCtx.lineWidth = 1.5;
+          rCtx.fillRect(-58, -36, 68, 22);
+          rCtx.strokeRect(-58, -36, 68, 22);
+
+          rCtx.fillStyle = '#0F766E';
+          rCtx.fillRect(-26, -16, 26, 22);
+
+          for (let k = 0; k < 4; k++) {
+            const offset = ((beltFeedPhase * 4 + k * 6) % 20);
+            rCtx.fillStyle = '#F59E0B';
+            rCtx.fillRect(-22, -20 - offset * 0.6, 10, 3);
+          }
+
+          rCtx.fillStyle = '#334155';
+          rCtx.fillRect(-84, -31, 26, 10);
+          rCtx.fillStyle = '#FF5500';
+          rCtx.fillRect(-90, -32, 7, 12);
+        } else {
+          rCtx.save();
+          rCtx.translate(-6, magOffsetY);
+          rCtx.rotate(0.18);
+          rCtx.fillStyle = reloadProg >= 0.35 ? '#F59E0B' : '#334155';
+          rCtx.fillRect(-8, -14, 13, 28);
+          rCtx.restore();
+
+          rCtx.fillStyle = '#1E293B';
+          rCtx.beginPath();
+          rCtx.moveTo(-14, -22);
+          rCtx.lineTo(6, -22);
+          rCtx.lineTo(12, 8);
+          rCtx.lineTo(-8, 8);
+          rCtx.closePath();
+          rCtx.fill();
+
+          rCtx.fillStyle = '#334155';
+          rCtx.strokeStyle = '#64748B';
+          rCtx.lineWidth = 1.2;
+          rCtx.fillRect(-46 + slideBack, -34, 54, 14);
+          rCtx.strokeRect(-46 + slideBack, -34, 54, 14);
+
+          rCtx.fillStyle = '#FF5500';
+          rCtx.fillRect(-43 + slideBack, -38, 4, 4);
+        }
+        rCtx.restore();
+
+        // 3. Center Canvas Reload Progress Bar + Crosshair Ring
+        if (rangeReloading) {
+          const barW = 148;
+          const barH = 8;
+          const bx = (w - barW) * 0.5;
+          const by = h - 64;
+
+          rCtx.save();
+          rCtx.fillStyle = 'rgba(15, 19, 28, 0.85)';
+          rCtx.strokeStyle = '#334155';
+          rCtx.lineWidth = 1;
+          rCtx.fillRect(bx - 6, by - 20, barW + 12, 34);
+          rCtx.strokeRect(bx - 6, by - 20, barW + 12, 34);
+
+          rCtx.font = '700 10px "JetBrains Mono", monospace';
+          rCtx.fillStyle = '#FF5500';
+          rCtx.textAlign = 'center';
+          rCtx.fillText(lang === 'id' ? 'MENGISI PELURU...' : 'RELOADING...', w * 0.5, by - 6);
+
+          rCtx.fillStyle = '#1E293B';
+          rCtx.fillRect(bx, by, barW, barH);
+          rCtx.fillStyle = '#FF5500';
+          rCtx.fillRect(bx, by, barW * reloadProg, barH);
+          rCtx.restore();
+        }
+
+        if (pointerInsideCanvas) {
+          rCtx.save();
+          rCtx.translate(pointerPos.x, pointerPos.y);
+          if (rangeReloading) {
+            rCtx.strokeStyle = 'rgba(255, 85, 0, 0.25)';
+            rCtx.lineWidth = 3;
+            rCtx.beginPath();
+            rCtx.arc(0, 0, 16, 0, Math.PI * 2);
+            rCtx.stroke();
+
+            rCtx.strokeStyle = '#FF5500';
+            rCtx.beginPath();
+            rCtx.arc(0, 0, 16, -Math.PI * 0.5, -Math.PI * 0.5 + reloadProg * Math.PI * 2);
+            rCtx.stroke();
+          } else {
+            rCtx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            rCtx.lineWidth = 1.5;
+            rCtx.beginPath();
+            rCtx.arc(0, 0, 11, 0, Math.PI * 2);
+            rCtx.stroke();
+            rCtx.fillStyle = '#FF5500';
+            rCtx.fillRect(-1.5, -1.5, 3, 3);
+          }
+          rCtx.restore();
+        }
+      }
+
       function updateAndRenderRange(dt, now) {
         if (activeView !== 'range') return;
         const w = rangeCanvas.clientWidth || 640;
         const h = rangeCanvas.clientHeight || 380;
 
-        if (rangeMode === 'LMG Stress' && lmgFiring && now - lastLmgShotTs > 85) {
+        if (muzzleFlash > 0) muzzleFlash = Math.max(0, muzzleFlash - dt);
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        if (gunRecoil > 0) gunRecoil = Math.max(0, gunRecoil - dt * 6.5);
+
+        if (lmgVentTimer > 0) {
+          lmgVentTimer = Math.max(0, lmgVentTimer - dt);
+          if (lmgVentTimer === 0) updateRangeReloadButton();
+        }
+
+        if (rangeReloading) {
+          const prevProg = reloadElapsed / RELOAD_DURATION;
+          reloadElapsed += dt;
+          const nextProg = reloadElapsed / RELOAD_DURATION;
+
+          if (prevProg < 0.38 && nextProg >= 0.38) {
+            playTone(430, 0.05, 'triangle', 0.05);
+          }
+          if (reloadElapsed >= RELOAD_DURATION) {
+            rangeAmmo = MAX_MAG;
+            rangeReloading = false;
+            reloadElapsed = 0;
+            rangeAmmoEl.textContent = `${MAX_MAG}/${MAX_MAG}`;
+            updateRangeReloadButton();
+            playTone(620, 0.06, 'triangle', 0.06);
+          }
+        }
+
+        if (rangeMode === 'LMG Stress' && lmgFiring && now - lastLmgShotTs > 82) {
           lastLmgShotTs = now;
           fireAt(pointerPos.x, pointerPos.y);
         }
 
-        rCtx.fillStyle = '#0F1115';
-        rCtx.fillRect(0, 0, w, h);
+        rCtx.save();
+        if (shakeTime > 0) {
+          const mag = 3.5 * (shakeTime / 0.06);
+          rCtx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        drawRangeBackdrop(w, h);
 
         if (rangeMode === 'LMG Stress') {
-          wallBlocks.forEach(b => {
-            rCtx.fillStyle = b.hp === 2 ? '#2A2F3A' : '#4B5563';
-            rCtx.fillRect(b.x, b.y, b.w, b.h);
-            rCtx.strokeStyle = '#181B20';
-            rCtx.strokeRect(b.x, b.y, b.w, b.h);
+          crates.forEach(c => {
+            rCtx.fillStyle = c.hp === 2 ? '#784B2A' : '#5C371D';
+            rCtx.fillRect(c.x, c.y, c.w, c.h);
+            rCtx.strokeStyle = '#B47644';
+            rCtx.lineWidth = 1.5;
+            rCtx.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);
+
+            rCtx.strokeStyle = 'rgba(255, 220, 180, 0.22)';
+            rCtx.beginPath();
+            rCtx.moveTo(c.x + 3, c.y + 3);
+            rCtx.lineTo(c.x + c.w - 3, c.y + c.h - 3);
+            rCtx.stroke();
+
+            if (c.hp === 1) {
+              rCtx.strokeStyle = '#111215';
+              rCtx.lineWidth = 2;
+              rCtx.beginPath();
+              rCtx.moveTo(c.x + c.w * 0.35, c.y + 2);
+              rCtx.lineTo(c.x + c.w * 0.52, c.y + c.h * 0.55);
+              rCtx.lineTo(c.x + c.w * 0.42, c.y + c.h - 2);
+              rCtx.stroke();
+            }
+          });
+
+          bats.forEach(b => {
+            b.x += b.vx * dt;
+            b.phase += dt * 15;
+            b.y = b.baseY + Math.sin(b.phase * 0.35) * 14;
+            if (b.vx > 0 && b.x > w + 28) b.x = -28;
+            if (b.vx < 0 && b.x < -28) b.x = w + 28;
+            drawBat(b);
           });
         } else {
           targets.forEach(t => {
             t.x += t.vx * dt;
             t.y += t.vy * dt;
-            if (t.x < t.r + 10 || t.x > w - t.r - 10) t.vx *= -1;
-            if (t.y < t.r + 10 || t.y > h - t.r - 10) t.vy *= -1;
+            if (t.x < t.r + 14 || t.x > w - t.r - 14) t.vx *= -1;
+            if (t.y < t.r + 34 || t.y > h - t.r - 46) t.vy *= -1;
+
+            rCtx.fillStyle = '#334155';
+            rCtx.fillRect(t.x - 3, t.y + t.r * 0.8, 6, Math.max(0, (h - 42) - (t.y + t.r * 0.8)));
 
             rCtx.beginPath();
             rCtx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
@@ -1839,7 +2539,7 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             rCtx.fill();
 
             rCtx.beginPath();
-            rCtx.arc(t.x, t.y, t.r * 0.55, 0, Math.PI * 2);
+            rCtx.arc(t.x, t.y, t.r * 0.56, 0, Math.PI * 2);
             rCtx.fillStyle = '#FFFFFF';
             rCtx.fill();
 
@@ -1850,6 +2550,43 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
           });
         }
 
+        // Ejected spinning brass casings
+        for (let i = casings.length - 1; i >= 0; i--) {
+          const cs = casings[i];
+          cs.x += cs.vx * dt;
+          cs.y += cs.vy * dt;
+          cs.vy += 460 * dt;
+          cs.rot += cs.vrot * dt;
+          cs.life -= dt;
+          if (cs.life <= 0) {
+            casings.splice(i, 1);
+          } else {
+            rCtx.save();
+            rCtx.translate(cs.x, cs.y);
+            rCtx.rotate(cs.rot);
+            rCtx.fillStyle = '#FBBF24';
+            rCtx.fillRect(-3, -1.5, 6, 3);
+            rCtx.restore();
+          }
+        }
+
+        // Bullet tracers
+        for (let i = tracers.length - 1; i >= 0; i--) {
+          const tr = tracers[i];
+          tr.life -= dt;
+          if (tr.life <= 0) {
+            tracers.splice(i, 1);
+          } else {
+            rCtx.strokeStyle = `rgba(255, 200, 90, ${(tr.life / 0.09 * 0.75).toFixed(2)})`;
+            rCtx.lineWidth = 2;
+            rCtx.beginPath();
+            rCtx.moveTo(tr.x1, tr.y1);
+            rCtx.lineTo(tr.x2, tr.y2);
+            rCtx.stroke();
+          }
+        }
+
+        // Particles
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -1862,6 +2599,23 @@ if (isset($_GET['api']) && $_GET['api'] === 'scores') {
             rCtx.fillRect(p.x - 2, p.y - 2, 4, 4);
           }
         }
+
+        // Floating score popups
+        rCtx.font = '700 12px "JetBrains Mono", monospace';
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y -= 28 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) {
+            popups.splice(i, 1);
+          } else {
+            rCtx.fillStyle = pop.color;
+            rCtx.fillText(pop.text, pop.x - 12, pop.y);
+          }
+        }
+
+        drawWeaponAndAmmoHud(w, h);
+        rCtx.restore();
       }
 
       /* =========================================
