@@ -583,33 +583,118 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       color: var(--bg);
     }
 
-    /* Mini Sawit 5x3 Grid */
-    .mini-sawit-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      max-width: 210px;
+    /* Non-Interactive Minigame Showcase */
+    .showcase-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      user-select: none;
     }
-    .ms-cell {
-      height: 28px;
-      border-radius: 3px;
-      border: 1px solid var(--border-strong);
+    .showcase-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .showcase-list {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .showcase-item {
       background: var(--surface-solid);
-      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .showcase-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .showcase-name {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
-      cursor: pointer;
+      color: var(--ink);
     }
-    .ms-cell.open {
+    .showcase-genre {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--hobby);
+    }
+    /* Static Visual Mini-Snapshots (Non-playable) */
+    .snap-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      padding: 4px;
       background: var(--bg);
-      border-color: var(--border);
-      cursor: default;
+      border: 1px solid var(--border);
+      border-radius: 4px;
     }
-    .ms-cell.boom {
+    .snap-tile {
+      height: 18px;
+      border-radius: 2px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .snap-tile.rev {
+      background: var(--surface-solid);
+      color: var(--ink);
+    }
+    .snap-tile.flag {
+      border-color: color-mix(in srgb, var(--hobby) 55%, var(--border));
+      color: var(--hobby);
+    }
+    .snap-range {
+      height: 45px;
+      padding: 4px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--ink-muted);
+    }
+    .snap-target {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--work);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .snap-target::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
       background: var(--work);
-      border-color: var(--work);
-      color: #FFFFFF;
+    }
+    .showcase-caption {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--ink-muted);
     }
 
     /* Card Footer */
@@ -851,7 +936,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
             <div class="eyebrow" data-i18n="hero.eyebrow">TREVEN // WORKBENCH</div>
             <h1 class="hero-title" data-i18n="hero.title">Hobby &amp; Work</h1>
             <p class="hero-sub" data-i18n="hero.sub">
-              Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right. Try the mini-testers right inside each card.
+              Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right.
             </p>
           </div>
 
@@ -948,26 +1033,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 3. Minigame -->
+                <!-- 3. Minigame (Non-Interactive Visual Showcase) -->
                 <article class="app-card">
                   <div class="card-top">
                     <h3 class="card-name">Minigame</h3>
                     <span class="card-tag">PLAY IN BROWSER</span>
                   </div>
                   <p class="card-desc" data-i18n="minigame.desc">
-                    Sawit Sweeper (Seedling to Estate oil-palm minesweeper) and Ballistic Range (8-round auto-reload + LMG Stress Wall) with live PHP leaderboards.
+                    Browser arcade hub featuring two original mini-games with sound effects and live leaderboards.
                   </p>
-                  <!-- Interactive Preview: Micro Sawit Sweeper 5x3 -->
-                  <div class="tester-box">
+
+                  <div class="showcase-box" aria-label="Included Mini-Games Showcase">
                     <div class="tester-bar">
-                      <span>MINI TESTER // SAWIT 5×3</span>
-                      <span id="msStatus">FIND SAFE TILES</span>
+                      <span data-i18n="mg.showcaseLabel">GAME SHOWCASE // /MINIGAME</span>
+                      <span>2 GAMES</span>
                     </div>
-                    <div class="tester-row">
-                      <div class="mini-sawit-grid" id="miniSawitGrid"></div>
-                      <button type="button" class="mini-btn" id="msResetBtn">New Mini</button>
+
+                    <div class="showcase-list">
+                      <!-- Game 1: Sawit Sweeper -->
+                      <div class="showcase-item">
+                        <div class="showcase-head">
+                          <span class="showcase-name">01. Sawit Sweeper</span>
+                          <span class="showcase-genre">PUZZLE</span>
+                        </div>
+                        <div class="snap-board" aria-hidden="true">
+                          <div class="snap-tile rev">1</div>
+                          <div class="snap-tile flag">🚩</div>
+                          <div class="snap-tile rev">2</div>
+                          <div class="snap-tile"></div>
+                          <div class="snap-tile rev">1</div>
+                          <div class="snap-tile rev">2</div>
+                          <div class="snap-tile flag">🌴</div>
+                          <div class="snap-tile"></div>
+                        </div>
+                        <p class="showcase-caption" data-i18n="mg.game1Sub">
+                          Oil-palm minesweeper with Seedling, Plantation, Estate &amp; Custom grid tiers.
+                        </p>
+                      </div>
+
+                      <!-- Game 2: Ballistic Range -->
+                      <div class="showcase-item">
+                        <div class="showcase-head">
+                          <span class="showcase-name">02. Ballistic Range</span>
+                          <span class="showcase-genre">AIM / ARCADE</span>
+                        </div>
+                        <div class="snap-range" aria-hidden="true">
+                          <div>
+                            <div>8-RND · AUTO-RELOAD</div>
+                            <div style="margin-top:3px; color:var(--ink); font-weight:700;">LMG STRESS WALL</div>
+                          </div>
+                          <div class="snap-target"></div>
+                        </div>
+                        <p class="showcase-caption" data-i18n="mg.game2Sub">
+                          Shooting range with Timed, Precision, Endless &amp; destructible LMG Stress modes.
+                        </p>
+                      </div>
                     </div>
                   </div>
+
                   <div class="card-foot">
                     <span class="card-stack">HTML5 CANVAS · WEB AUDIO · PHP</span>
                     <a href="minigame/" class="card-cta cta-hobby" data-i18n="cta.launchGame">Play /minigame →</a>
@@ -1205,7 +1328,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           parallax.y *= 0.94;
         }
 
-        // Advance active click ripples
         const activeRipples = [];
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
@@ -1244,7 +1366,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
             let offsetY = 0;
             let boost = 0;
 
-            // 1. Cursor hover repulsion
             const dx = gx - mouse.x;
             const dy = gy - mouse.y;
             const distSq = dx * dx + dy * dy;
@@ -1257,7 +1378,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
               boost = Math.max(boost, t);
             }
 
-            // 2. Click-ripple radial wave
             for (let rIdx = 0; rIdx < activeRipples.length; rIdx++) {
               const rp = activeRipples[rIdx];
               const rdx = gx - rp.x;
@@ -1308,7 +1428,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         en: {
           'hero.eyebrow': 'TREVEN // WORKBENCH',
           'hero.title': 'Hobby & Work',
-          'hero.sub': 'Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right. Try the mini-testers right inside each card.',
+          'hero.sub': 'Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right.',
           'filter.all': 'ALL (BOTH)',
           'filter.hobby': 'HOBBY',
           'filter.work': 'WORK',
@@ -1319,7 +1439,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'tag.comingSoon': 'COMING SOON',
           'pup.desc': 'Daily health & habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.',
           'courtgw.desc': 'Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) & head-balance guide.',
-          'minigame.desc': 'Sawit Sweeper (Seedling to Estate oil-palm minesweeper) and Ballistic Range (8-round auto-reload + LMG Stress Wall) with live PHP leaderboards.',
+          'minigame.desc': 'Browser arcade hub featuring two original mini-games with sound effects and live leaderboards.',
+          'mg.showcaseLabel': 'GAME SHOWCASE // /MINIGAME',
+          'mg.game1Sub': 'Oil-palm minesweeper with Seedling, Plantation, Estate & Custom grid tiers.',
+          'mg.game2Sub': 'Shooting range with Timed, Precision, Endless & destructible LMG Stress modes.',
           'work.kicker': '02 // WORK',
           'work.title': 'Paid Apps & Utilities',
           'work.desc': 'Commercial software and custom browser tools.',
@@ -1342,7 +1465,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         id: {
           'hero.eyebrow': 'TREVEN // WORKBENCH',
           'hero.title': 'Hobby & Work',
-          'hero.sub': 'Aplikasi web dan mini-game browser gratis di sisi kiri; software komersial berbayar dan utilitas kustom di sisi kanan. Coba mini-tester langsung di tiap kartu.',
+          'hero.sub': 'Aplikasi web dan mini-game browser gratis di sisi kiri; software komersial berbayar dan utilitas kustom di sisi kanan.',
           'filter.all': 'SEMUA (KEDUANYA)',
           'filter.hobby': 'HOBBY',
           'filter.work': 'WORK',
@@ -1353,7 +1476,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'tag.comingSoon': 'SEGERA HADIR',
           'pup.desc': 'PWA pelacakan kesehatan harian dengan rekomendasi pola makan, global chat, pesan langsung, pengikut, dan Trophy Room.',
           'courtgw.desc': 'Penghitung skor badminton, pembagi rotasi 2v2 multi-lapangan seimbang (3–6 lapangan), dan panduan berat raket (3U/4U) serta titik berat kepala.',
-          'minigame.desc': 'Sawit Sweeper (minesweeper sawit Seedling–Estate) dan Ballistic Range (auto-reload 8 peluru + LMG Stress Wall) dengan papan skor.',
+          'minigame.desc': 'Hub game browser berisi dua mini-game orisinal lengkap dengan efek suara dan papan peringkat.',
+          'mg.showcaseLabel': 'ETALASE GAME // /MINIGAME',
+          'mg.game1Sub': 'Minesweeper sawit dengan tingkat kesulitan Seedling, Plantation, Estate & Custom.',
+          'mg.game2Sub': 'Arena tembak dengan mode Timed, Precision, Endless & LMG Stress Wall.',
           'work.kicker': '02 // WORK',
           'work.title': 'Aplikasi & Utilitas Berbayar',
           'work.desc': 'Software komersial dan aplikasi browser kustom.',
@@ -1475,56 +1601,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       gearWeightBtn.addEventListener('click', () => setGearTab('weight'));
       gearBalanceBtn.addEventListener('click', () => setGearTab('balance'));
 
-      // 4C. Minigame Mini Sawit 5x3 Tester
-      const msGrid = document.getElementById('miniSawitGrid');
-      const msStatus = document.getElementById('msStatus');
-      let msBombs = new Set();
-      let msOver = false;
-
-      function initMiniSawit() {
-        msBombs = new Set();
-        msOver = false;
-        msStatus.textContent = 'FIND SAFE TILES';
-        while (msBombs.size < 3) {
-          msBombs.add(Math.floor(Math.random() * 15));
-        }
-        msGrid.innerHTML = '';
-        for (let i = 0; i < 15; i++) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'ms-cell';
-          btn.addEventListener('click', () => {
-            if (msOver || btn.classList.contains('open')) return;
-            btn.classList.add('open');
-            if (msBombs.has(i)) {
-              btn.classList.add('boom');
-              btn.textContent = '🌴';
-              msStatus.textContent = 'BOOM! TRY AGAIN';
-              msOver = true;
-            } else {
-              const r = Math.floor(i / 5), c = i % 5;
-              let adj = 0;
-              for (let dr = -1; dr <= 1; dr++) {
-                for (let dc = -1; dc <= 1; dc++) {
-                  const nr = r + dr, nc = c + dc;
-                  if (nr >= 0 && nr < 3 && nc >= 0 && nc < 5 && msBombs.has(nr * 5 + nc)) adj++;
-                }
-              }
-              btn.textContent = adj > 0 ? String(adj) : '·';
-              const opened = msGrid.querySelectorAll('.ms-cell.open').length;
-              if (opened === 12) {
-                msStatus.textContent = 'CLEARED!';
-                msOver = true;
-              }
-            }
-          });
-          msGrid.appendChild(btn);
-        }
-      }
-      document.getElementById('msResetBtn').addEventListener('click', initMiniSawit);
-      initMiniSawit();
-
-      // 4D. StockGW Tester
+      // 4C. StockGW Tester
       let beans = 1000, milk = 1000;
       document.getElementById('stockSellBtn').addEventListener('click', () => {
         if (beans >= 18 && milk >= 150) {
@@ -1541,7 +1618,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('stockLevel').textContent = `Beans: 1,000g · Milk: 1,000ml`;
       });
 
-      // 4E. ResiGW Tester
+      // 4D. ResiGW Tester
       let resiTimer = null;
       let resiSec = 0;
       document.getElementById('resiScanBtn').addEventListener('click', () => {
@@ -1563,7 +1640,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('resiLog').textContent = `Clip (${resiSec}s) synced to Google Drive`;
       });
 
-      // 4F. Custom App / Utility Builder
+      // 4E. Custom App / Utility Builder
       const customChips = document.getElementById('customChips');
       const customCount = document.getElementById('customCount');
       function updateCustomCount() {
