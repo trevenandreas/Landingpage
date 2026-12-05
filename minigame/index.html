@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>onlyven.click/minigame — Sawit Sweeper &amp; Ballistic Range | Treven</title>
+  <meta name="description" content="Browser mini-game hub on onlyven.click by Treven (@trvn___). Play Sawit Sweeper and Ballistic Range with LMG Stress Mode, leaderboards, and walking duck pet." />
+  <meta property="og:title" content="onlyven.click/minigame — Sawit Sweeper & Ballistic Range" />
+  <meta property="og:description" content="Play Sawit Sweeper (Seedling, Plantation, Estate, Custom) and Ballistic Range (Timed, Precision, Endless, LMG Stress Mode)." />
+  <meta property="og:url" content="https://onlyven.click/minigame" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E0E10'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23FF4D00' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23FF4D00'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F3EF;
+      --bg-elev: #ECEAE3;
+      --surface: #FFFFFF;
+      --surface-2: #F9F8F5;
+      --ink: #111111;
+      --ink-muted: #5A5955;
+      --border: #D6D4CC;
+      --border-strong: #111111;
+      --accent: #FF4D00;
+      --accent-ink: #FFFFFF;
+      --cobalt: #0055FF;
+      --emerald: #0E9F6E;
+      --shadow-hard: 4px 4px 0px #111111;
+      --radius: 4px;
+      --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0E0E10;
+      --bg-elev: #151518;
+      --surface: #18181C;
+      --surface-2: #1F1F24;
+      --ink: #ECECE8;
+      --ink-muted: #8E8E93;
+      --border: #2A2A30;
+      --border-strong: #3E3E46;
+      --accent: #FF4D00;
+      --accent-ink: #FFFFFF;
+      --cobalt: #3B82F6;
+      --emerald: #10B981;
+      --shadow-hard: 4px 4px 0px #000000;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    @media (min-width: 768px) {
+      .wrap {
+        padding-left: 32px;
+        padding-right: 32px;
+      }
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      gap: 8px;
+    }
+    @media (min-width: 768px) {
+      .topbar-inner {
+        height: 64px;
+      }
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .brand:hover {
+      color: var(--accent);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+      flex-shrink: 0;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    @media (min-width: 640px) {
+      .nav-controls {
+        gap: 8px;
+      }
+    }
+
+    .ctrl-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease;
+      user-select: none;
+    }
+    .ctrl-pill:hover {
+      border-color: var(--accent);
+    }
+
+    .ig-pill {
+      display: none;
+    }
+    @media (min-width: 680px) {
+      .ig-pill {
+        display: inline-flex;
+      }
+    }
+
+    .sfx-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 5px;
+    }
+    .sfx-off .sfx-dot {
+      background: var(--ink-muted);
+      opacity: 0.45;
+    }
+    .sfx-label-full {
+      display: none;
+    }
+    @media (min-width: 520px) {
+      .sfx-label-short {
+        display: none;
+      }
+      .sfx-label-full {
+        display: inline;
+      }
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2px;
+    }
+    .lang-btn {
+      height: 26px;
+      padding: 0 7px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* Main Arena Section */
+    .arena-section {
+      padding-top: 20px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (min-width: 768px) {
+      .arena-section {
+        padding-top: 28px;
+        padding-bottom: 48px;
+      }
+    }
+
+    /* Game Switcher Tabs */
+    .game-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 640px) {
+      .game-switcher {
+        display: inline-grid;
+        grid-template-columns: auto auto;
+      }
+    }
+    .game-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .game-tab:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+    .game-tab.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg);
+      box-shadow: var(--shadow-hard);
+    }
+
+    .game-view.hidden {
+      display: none;
+    }
+
+    .arena-head {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 860px) {
+      .arena-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .page-title {
+      font-size: clamp(1.35rem, 3.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    /* Mode Selector Bar */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mode-btn {
+      height: 34px;
+      padding: 0 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .mode-btn[data-mode="lmg"].active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+    }
+
+    /* Telemetry HUD Strip */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 680px) {
+      .hud-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+    .hud-grid.four-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (min-width: 680px) {
+      .hud-grid.four-col {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .hud-cell {
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+    }
+    .hud-k {
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .hud-v {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .reload-track {
+      width: 100%;
+      height: 4px;
+      background: var(--bg-elev);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .reload-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+      transition: width 0.05s linear;
+    }
+
+    /* =========================================
+       SAWIT SWEEPER STYLES (MOBILE-SAFE GRID)
+       ========================================= */
+    .custom-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .custom-bar.open {
+      display: flex;
+    }
+    .custom-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-muted);
+    }
+    .custom-input {
+      width: 58px;
+      height: 30px;
+      padding: 0 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .sawit-frame {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    @media (min-width: 768px) {
+      .sawit-frame {
+        padding: 18px;
+      }
+    }
+
+    /* Flex + margin:auto centers small grids AND scrolls Estate grids cleanly without squishing */
+    .sawit-viewport {
+      display: flex;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 2px 10px;
+    }
+    .sawit-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 9), 30px);
+      grid-auto-rows: 30px;
+      gap: 3px;
+      margin: auto;
+      width: max-content;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .tile {
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.08s ease, transform 0.06s ease;
+    }
+    .tile:hover:not(.revealed) {
+      border-color: var(--accent);
+    }
+    .tile:active:not(.revealed) {
+      transform: scale(0.94);
+    }
+    .tile.revealed {
+      background: var(--surface-2);
+      border-color: var(--border);
+      cursor: default;
+    }
+    .tile.flagged {
+      background: color-mix(in srgb, var(--cobalt) 16%, var(--bg-elev));
+      border-color: var(--cobalt);
+    }
+    .tile.mine-hit {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .tile.mine-shown {
+      background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+      border-color: var(--accent);
+    }
+
+    .n1 { color: #3B82F6; }
+    .n2 { color: #10B981; }
+    .n3 { color: #FF4D00; }
+    .n4 { color: #8B5CF6; }
+    .n5 { color: #EC4899; }
+    .n6 { color: #06B6D4; }
+    .n7 { color: var(--ink); }
+    .n8 { color: var(--ink-muted); }
+
+    /* =========================================
+       BALLISTIC RANGE STYLES
+       ========================================= */
+    .range-frame {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    @media (min-width: 768px) {
+      .range-frame {
+        height: 450px;
+      }
+    }
+
+    #rangeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .range-overlay {
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+      z-index: 10;
+    }
+    .range-overlay.hidden {
+      display: none;
+    }
+    .overlay-title {
+      font-size: clamp(1.3rem, 4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .overlay-sub {
+      max-width: 500px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    /* Shared Action Controls */
+    .control-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (min-width: 640px) {
+      .control-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn-cobalt {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    .hint-line {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Leaderboard & Score Submit Grid */
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 20px;
+    }
+    @media (min-width: 860px) {
+      .board-grid {
+        grid-template-columns: 0.9fr 1.1fr;
+      }
+    }
+    .panel-card {
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .score-form {
+      display: flex;
+      gap: 8px;
+    }
+    .text-input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+    .status-box {
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+    .status-box strong {
+      color: var(--emerald);
+    }
+
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lb-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .lb-rank {
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .lb-name {
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lb-mode {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--ink-muted);
+    }
+    .lb-pts {
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    /* =========================================
+       WALKING PIXEL DUCK PET LANE
+       ========================================= */
+    .duck-lane {
+      position: relative;
+      height: 54px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .duck-lane-tag {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      pointer-events: none;
+      opacity: 0.75;
+    }
+    .duck-pet {
+      position: absolute;
+      bottom: 6px;
+      left: 24px;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transform-origin: center bottom;
+    }
+    .duck-pet svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.15s ease;
+    }
+    .duck-pet.flip svg {
+      transform: scaleX(-1);
+    }
+    .duck-bubble {
+      position: absolute;
+      bottom: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 6px;
+      background: var(--ink);
+      color: var(--bg);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .duck-bubble.show {
+      opacity: 1;
+    }
+
+    /* Footer */
+    .footer {
+      padding: 24px 0 34px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .footer-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .footer-links a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="../" class="brand" onclick="playSfx(520, 0.025)">
+        <span class="status-dot"></span>
+        <span>← ONLYVEN.CLICK</span>
+      </a>
+
+      <div class="nav-controls">
+        <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" class="ctrl-pill ig-pill" onclick="playSfx(520, 0.025)">
+          IG @trvn___ ↗
+        </a>
+
+        <button type="button" class="ctrl-pill" id="sfxToggle" aria-label="Toggle Sound Effects">
+          <span class="sfx-dot"></span>
+          <span class="sfx-label-short" id="sfxShort">SFX</span>
+          <span class="sfx-label-full" id="sfxFull">SFX: ON</span>
+        </button>
+
+        <div class="lang-switch" role="group" aria-label="Language Switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="id">ID</button>
+        </div>
+
+        <button type="button" class="ctrl-pill" id="themeToggle" aria-label="Toggle Color Theme">☀/☾</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="arena-section">
+      <div class="wrap">
+        <!-- Mini-Game Switcher -->
+        <div class="game-switcher" role="tablist">
+          <button type="button" class="game-tab active" data-game-tab="sawit" id="tabSawit">
+            <span>🌴</span>
+            <span data-i18n="tab.sawit">01 // SAWIT SWEEPER</span>
+          </button>
+          <button type="button" class="game-tab" data-game-tab="range" id="tabRange">
+            <span>⌖</span>
+            <span data-i18n="tab.range">02 // BALLISTIC RANGE</span>
+          </button>
+        </div>
+
+        <!-- =========================================================
+             GAME 01: SAWIT SWEEPER
+             ========================================================= -->
+        <div class="game-view" id="viewSawit">
+          <div class="arena-head">
+            <div>
+              <div class="eyebrow" data-i18n="sw.eyebrow">MINIGAME 01 // OIL PALM MINESWEEPER</div>
+              <h1 class="page-title" data-i18n="sw.title">Sawit Sweeper</h1>
+            </div>
+
+            <div class="mode-bar" role="tablist">
+              <button type="button" class="mode-btn active" data-sw-diff="seedling" data-i18n="sw.seedling">SEEDLING (9×9)</button>
+              <button type="button" class="mode-btn" data-sw-diff="plantation" data-i18n="sw.plantation">PLANTATION (14×14)</button>
+              <button type="button" class="mode-btn" data-sw-diff="estate" data-i18n="sw.estate">ESTATE (16×16)</button>
+              <button type="button" class="mode-btn" data-sw-diff="custom" data-i18n="sw.custom">CUSTOM</button>
+            </div>
+          </div>
+
+          <!-- Custom Difficulty Inputs -->
+          <div class="custom-bar" id="swCustomBar">
+            <label class="custom-field">
+              <span data-i18n="sw.cols">COLS</span>
+              <input type="number" class="custom-input" id="swCustomCols" value="12" min="6" max="24" />
+            </label>
+            <label class="custom-field">
+              <span data-i18n="sw.rows">ROWS</span>
+              <input type="number" class="custom-input" id="swCustomRows" value="12" min="6" max="20" />
+            </label>
+            <label class="custom-field">
+              <span>SAWIT</span>
+              <input type="number" class="custom-input" id="swCustomMines" value="22" min="3" max="120" />
+            </label>
+            <button type="button" class="btn btn-accent" id="swApplyCustomBtn" data-i18n="sw.apply">Apply Grid</button>
+          </div>
+
+          <!-- Sawit Sweeper HUD -->
+          <div class="hud-grid four-col">
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="sw.hudDiff">DIFFICULTY</div>
+              <div class="hud-v" id="swHudDiff">SEEDLING</div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="sw.hudLeft">SAWIT LEFT</div>
+              <div class="hud-v" id="swHudMines" style="color: var(--accent);">10</div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="sw.hudTime">TIME</div>
+              <div class="hud-v" id="swHudTime">000s</div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="sw.hudState">STATUS</div>
+              <div class="hud-v" id="swHudState" style="color: var(--emerald);">READY</div>
+            </div>
+          </div>
+
+          <!-- Sawit Grid Board -->
+          <div class="sawit-frame">
+            <div class="sawit-viewport">
+              <div class="sawit-grid" id="sawitGrid" role="grid" aria-label="Sawit Sweeper Board"></div>
+            </div>
+          </div>
+
+          <!-- Sawit Controls -->
+          <div class="control-bar">
+            <div class="ctrl-group">
+              <button type="button" class="btn btn-accent" id="swNewGameBtn" data-i18n="sw.newBtn">New Field</button>
+              <button type="button" class="btn btn-cobalt" id="swTouchModeBtn">⛏ <span data-i18n="sw.modeDig">TAP: DIG</span></button>
+            </div>
+            <div class="hint-line" data-i18n="sw.hint">
+              Desktop: Left Click Dig · Right Click Flag | Mobile: Switch Dig / Flag
+            </div>
+          </div>
+
+          <!-- Sawit Leaderboard -->
+          <div class="board-grid">
+            <div class="panel-card">
+              <div class="panel-head">
+                <span data-i18n="sw.submitTitle">RECORD CLEAR TIME</span>
+                <span style="color: var(--cobalt);">SCORES.PHP</span>
+              </div>
+              <form class="score-form" id="swScoreForm">
+                <input type="text" class="text-input" id="swPlayerName" maxlength="18" placeholder="Callsign / @ig" required />
+                <button type="submit" class="btn btn-accent" id="swSaveBtn" data-i18n="lb.saveBtn">Save Score</button>
+              </form>
+              <div class="status-box" id="swStatusBox" data-i18n="sw.statusReady">
+                <strong>FIELD LOG:</strong> Clear all safe tiles without detonating a sawit to unlock time submission.
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <span data-i18n="sw.boardTitle">FASTEST SAWIT CLEARANCES</span>
+                <span style="color: var(--emerald);" id="swLbTag">LIVE BOARD</span>
+              </div>
+              <div class="lb-list" id="swLeaderboardList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             GAME 02: BALLISTIC RANGE
+             ========================================================= -->
+        <div class="game-view hidden" id="viewRange">
+          <div class="arena-head">
+            <div>
+              <div class="eyebrow" data-i18n="eyebrow">MINIGAME 02 // BALLISTIC RANGE</div>
+              <h1 class="page-title" data-i18n="title">Shooting Range &amp; LMG Stress Wall</h1>
+            </div>
+
+            <div class="mode-bar" role="tablist">
+              <button type="button" class="mode-btn active" data-mode="timed" data-i18n="mode.timed">TIMED (45S)</button>
+              <button type="button" class="mode-btn" data-mode="precision" data-i18n="mode.precision">PRECISION</button>
+              <button type="button" class="mode-btn" data-mode="unlimited" data-i18n="mode.unlimited">ENDLESS</button>
+              <button type="button" class="mode-btn" data-mode="lmg" data-i18n="mode.lmg">LMG STRESS MODE</button>
+            </div>
+          </div>
+
+          <!-- Telemetry HUD -->
+          <div class="hud-grid">
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="hud.mode">ACTIVE MODE</div>
+              <div class="hud-v" id="hudMode">TIMED 45S</div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="hud.score">SCORE</div>
+              <div class="hud-v" id="hudScore" style="color: var(--accent);">0</div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="hud.combo">STREAK / ACC</div>
+              <div class="hud-v" id="hudCombo">0x · 100%</div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" id="reloadLabel" data-i18n="hud.ammo">MAGAZINE (8-RD AUTO)</div>
+              <div class="hud-v" id="hudAmmo">8 / 8</div>
+              <div class="reload-track"><div class="reload-fill" id="reloadFill"></div></div>
+            </div>
+            <div class="hud-cell">
+              <div class="hud-k" data-i18n="hud.time">TIMER / WALL HP</div>
+              <div class="hud-v" id="hudTime">45.0s</div>
+            </div>
+          </div>
+
+          <!-- Range Canvas -->
+          <div class="range-frame">
+            <canvas id="rangeCanvas"></canvas>
+
+            <div class="range-overlay" id="overlayBox">
+              <div class="overlay-title" id="overlayTitle" data-i18n="ov.readyTitle">RANGE READY</div>
+              <p class="overlay-sub" id="overlaySub" data-i18n="ov.readySub">
+                Tap or click moving targets to score. Empty 8-round magazines trigger automatic reload animations. Switch to LMG Stress Mode and hold down fire to shred the destructible wall.
+              </p>
+              <button type="button" class="btn btn-accent" id="overlayStartBtn" data-i18n="ov.startBtn">
+                START SESSION ⌖
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="control-bar">
+            <div class="ctrl-group">
+              <button type="button" class="btn btn-accent" id="startBtn" data-i18n="btn.restart">Restart Session</button>
+              <button type="button" class="btn" id="reloadBtn" data-i18n="btn.reload">Reload [R]</button>
+            </div>
+            <div class="ctrl-group">
+              <button type="button" class="btn btn-cobalt" id="repairWallBtn" data-i18n="btn.repair">Repair Wall</button>
+            </div>
+            <div class="hint-line" data-i18n="hint.text">
+              Desktop: Click / Hold LMB + [R] Reload · Mobile: Tap / Hold Screen
+            </div>
+          </div>
+
+          <!-- Range Leaderboard -->
+          <div class="board-grid">
+            <div class="panel-card">
+              <div class="panel-head">
+                <span data-i18n="lb.submitTitle">RECORD RUN TO LEADERBOARD</span>
+                <span style="color: var(--cobalt);">SCORES.PHP</span>
+              </div>
+              <form class="score-form" id="scoreForm">
+                <input type="text" class="text-input" id="playerNameInput" maxlength="18" placeholder="Callsign / @ig" required />
+                <button type="submit" class="btn btn-accent" id="saveScoreBtn" data-i18n="lb.saveBtn">Save Score</button>
+              </form>
+              <div class="status-box" id="scoreStatus" data-i18n="lb.statusReady">
+                <strong>RANGE LOG:</strong> Finish a round or rack up points, then save your callsign to the board.
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <span data-i18n="lb.boardTitle">TOP RANGE SCORES</span>
+                <span style="color: var(--emerald);" id="lbSourceTag">LIVE BOARD</span>
+              </div>
+              <div class="lb-list" id="leaderboardList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Walking Pixel Duck Pet Lane -->
+    <div class="duck-lane" id="duckLane" aria-label="Walking Duck Pet">
+      <div class="duck-pet" id="duckPet" title="Tap duck">
+        <div class="duck-bubble" id="duckBubble">QUACK!</div>
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <!-- Head & Body -->
+          <rect x="6" y="2" width="5" height="4" fill="#FACC15" />
+          <rect x="3" y="6" width="9" height="5" fill="#FACC15" />
+          <rect x="2" y="7" width="2" height="3" fill="#EAB308" />
+          <!-- Wing -->
+          <rect x="5" y="7" width="4" height="3" fill="#EAB308" />
+          <!-- Eye -->
+          <rect x="9" y="3" width="1" height="1" fill="#111111" />
+          <!-- Beak -->
+          <rect x="11" y="4" width="3" height="2" fill="#FF4D00" />
+          <!-- Feet -->
+          <rect x="5" y="11" width="2" height="3" fill="#FF4D00" />
+          <rect x="8" y="11" width="2" height="3" fill="#FF4D00" />
+        </svg>
+      </div>
+      <div class="duck-lane-tag">DUCK.SYS // PATROL</div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>ONLYVEN.CLICK // TREVEN — NORTH JAKARTA</div>
+      <div class="footer-links">
+        <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" onclick="playSfx(520, 0.025)">INSTAGRAM: @trvn___ ↗</a>
+        <a href="../" onclick="playSfx(520, 0.025)" data-i18n="footer.home">← APPS &amp; WORKBENCHES</a>
+        <a href="../#feedback" onclick="playSfx(520, 0.025)" data-i18n="footer.feedback">REPORT BUG / IDEA</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* =========================================
+       1. THEME & SOUND EFFECTS (INCL. LMG SHOT)
+       ========================================= */
+    const htmlEl = document.documentElement;
+    const savedTheme = localStorage.getItem('onlyven_theme');
+    if (savedTheme) htmlEl.setAttribute('data-theme', savedTheme);
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('onlyven_theme', next);
+      playSfx(440, 0.03);
+    });
+
+    let sfxEnabled = true;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSfx(freq = 520, duration = 0.03, type = 'triangle', gainVal = 0.045) {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.42), audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playLmgShot() {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        // Low-end ballistic punch
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(165 + Math.random() * 35, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.075);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+
+        // Crisp bolt snap
+        const snap = audioCtx.createOscillator();
+        const snapGain = audioCtx.createGain();
+        snap.type = 'square';
+        snap.frequency.setValueAtTime(760 + Math.random() * 140, now);
+        snap.frequency.exponentialRampToValueAtTime(180, now + 0.03);
+        snapGain.gain.setValueAtTime(0.03, now);
+        snapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+        snap.connect(snapGain);
+        snapGain.connect(audioCtx.destination);
+        snap.start(now);
+        snap.stop(now + 0.03);
+      } catch (e) {}
+    }
+
+    const sfxToggleBtn = document.getElementById('sfxToggle');
+    sfxToggleBtn.addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      sfxToggleBtn.classList.toggle('sfx-off', !sfxEnabled);
+      document.getElementById('sfxFull').textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (sfxEnabled) playSfx(680, 0.035);
+    });
+
+    /* =========================================
+       2. BILINGUAL DICTIONARY (EN / ID)
+       ========================================= */
+    const i18n = {
+      en: {
+        'tab.sawit': '01 // SAWIT SWEEPER',
+        'tab.range': '02 // BALLISTIC RANGE',
+        'sw.eyebrow': 'MINIGAME 01 // OIL PALM MINESWEEPER',
+        'sw.title': 'Sawit Sweeper',
+        'sw.seedling': 'SEEDLING (9×9)',
+        'sw.plantation': 'PLANTATION (14×14)',
+        'sw.estate': 'ESTATE (16×16)',
+        'sw.custom': 'CUSTOM',
+        'sw.cols': 'COLS',
+        'sw.rows': 'ROWS',
+        'sw.apply': 'Apply Grid',
+        'sw.hudDiff': 'DIFFICULTY',
+        'sw.hudLeft': 'SAWIT LEFT',
+        'sw.hudTime': 'TIME',
+        'sw.hudState': 'STATUS',
+        'sw.newBtn': 'New Field',
+        'sw.modeDig': 'TAP: DIG',
+        'sw.modeFlag': 'TAP: FLAG',
+        'sw.hint': 'Desktop: Left Click Dig · Right Click Flag | Mobile: Switch Dig / Flag',
+        'sw.submitTitle': 'RECORD CLEAR TIME',
+        'sw.statusReady': 'FIELD LOG: Clear all safe tiles without detonating a sawit to unlock time submission.',
+        'sw.boardTitle': 'FASTEST SAWIT CLEARANCES',
+        'eyebrow': 'MINIGAME 02 // BALLISTIC RANGE',
+        'title': 'Shooting Range & LMG Stress Wall',
+        'mode.timed': 'TIMED (45S)',
+        'mode.precision': 'PRECISION',
+        'mode.unlimited': 'ENDLESS',
+        'mode.lmg': 'LMG STRESS MODE',
+        'hud.mode': 'ACTIVE MODE',
+        'hud.score': 'SCORE',
+        'hud.combo': 'STREAK / ACC',
+        'hud.ammo': 'MAGAZINE (8-RD AUTO)',
+        'hud.time': 'TIMER / WALL HP',
+        'ov.readyTitle': 'RANGE READY',
+        'ov.readySub': 'Tap or click moving targets to score. Empty 8-round magazines trigger automatic reload animations. Switch to LMG Stress Mode and hold down fire to shred the destructible wall.',
+        'ov.startBtn': 'START SESSION ⌖',
+        'btn.restart': 'Restart Session',
+        'btn.reload': 'Reload [R]',
+        'btn.repair': 'Repair Wall',
+        'hint.text': 'Desktop: Click / Hold LMB + [R] Reload · Mobile: Tap / Hold Screen',
+        'lb.submitTitle': 'RECORD RUN TO LEADERBOARD',
+        'lb.saveBtn': 'Save Score',
+        'lb.statusReady': 'RANGE LOG: Finish a round or rack up points, then save your callsign to the board.',
+        'lb.boardTitle': 'TOP RANGE SCORES',
+        'footer.home': '← APPS & WORKBENCHES',
+        'footer.feedback': 'REPORT BUG / IDEA'
+      },
+      id: {
+        'tab.sawit': '01 // SAWIT SWEEPER',
+        'tab.range': '02 // BALLISTIC RANGE',
+        'sw.eyebrow': 'MINIGAME 01 // MINESWEEPER KELAPA SAWIT',
+        'sw.title': 'Sawit Sweeper',
+        'sw.seedling': 'SEEDLING (9×9)',
+        'sw.plantation': 'PLANTATION (14×14)',
+        'sw.estate': 'ESTATE (16×16)',
+        'sw.custom': 'KUSTOM',
+        'sw.cols': 'KOLOM',
+        'sw.rows': 'BARIS',
+        'sw.apply': 'Terapkan',
+        'sw.hudDiff': 'TINGKAT',
+        'sw.hudLeft': 'SISA SAWIT',
+        'sw.hudTime': 'WAKTU',
+        'sw.hudState': 'STATUS',
+        'sw.newBtn': 'Lahan Baru',
+        'sw.modeDig': 'KETUK: GALI',
+        'sw.modeFlag': 'KETUK: TANDAI',
+        'sw.hint': 'Desktop: Klik Kiri Gali · Klik Kanan Tandai | HP: Ubah Mode Gali / Tandai',
+        'sw.submitTitle': 'CATAT WAKTU SELESAI',
+        'sw.statusReady': 'LOG LAHAN: Buka semua kotak aman tanpa meledakkan sawit untuk mencatat waktu.',
+        'sw.boardTitle': 'WAKTU TERCEPAT SAWIT SWEEPER',
+        'eyebrow': 'MINIGAME 02 // ARENA LATIHAN TEMBAK',
+        'title': 'Latihan Tembak & Mode LMG Stress Wall',
+        'mode.timed': 'WAKTU (45D)',
+        'mode.precision': 'PRESISI',
+        'mode.unlimited': 'TANPA BATAS',
+        'mode.lmg': 'MODE LMG STRESS',
+        'hud.mode': 'MODE AKTIF',
+        'hud.score': 'SKOR',
+        'hud.combo': 'BERUNTUN / AKURASI',
+        'hud.ammo': 'MAGAZIN (8 PELURU)',
+        'hud.time': 'WAKTU / DINDING',
+        'ov.readyTitle': 'ARENA SIAP',
+        'ov.readySub': 'Ketuk atau klik target bergerak untuk mencetak skor. Magazin 8 peluru otomatis melakukan animasi reload. Pilih Mode LMG Stress dan tahan tembakan untuk menghancurkan dinding.',
+        'ov.startBtn': 'MULAI SESI ⌖',
+        'btn.restart': 'Ulangi Sesi',
+        'btn.reload': 'Reload [R]',
+        'btn.repair': 'Perbaiki Dinding',
+        'hint.text': 'Desktop: Klik / Tahan Mouse + [R] Reload · HP: Ketuk / Tahan Layar',
+        'lb.submitTitle': 'CATAT SKOR KE PAPAN PERINGKAT',
+        'lb.saveBtn': 'Simpan Skor',
+        'lb.statusReady': 'LOG ARENA: Selesaikan ronde atau kumpulkan skor, lalu simpan nama Anda.',
+        'lb.boardTitle': 'SKOR TERTINGGI',
+        'footer.home': '← APLIKASI & SIMULASI',
+        'footer.feedback': 'LAPOR BUG / IDE'
+      }
+    };
+
+    let currentLang = 'en';
+    function switchLang(lang) {
+      currentLang = lang;
+      htmlEl.setAttribute('lang', lang);
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+      updateTouchModeLabel();
+      updateHud();
+      playSfx(600, 0.025);
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchLang(btn.dataset.lang));
+    });
+
+    /* =========================================
+       3. GAME TAB SWITCHER (SAWIT vs RANGE)
+       ========================================= */
+    let activeGame = 'sawit';
+    document.querySelectorAll('.game-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeGame = tab.dataset.gameTab;
+        document.querySelectorAll('.game-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('viewSawit').classList.toggle('hidden', activeGame !== 'sawit');
+        document.getElementById('viewRange').classList.toggle('hidden', activeGame !== 'range');
+        if (activeGame === 'range') {
+          resizeCanvas();
+        }
+        playSfx(580, 0.03);
+      });
+    });
+
+    /* =========================================
+       4. SAWIT SWEEPER ENGINE
+       ========================================= */
+    const SAWIT_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="14" r="6.5" fill="#18181B" stroke="#FF4D00" stroke-width="1.5"/>
+      <circle cx="10" cy="12" r="1.4" fill="#FACC15"/>
+      <circle cx="14" cy="13" r="1.2" fill="#FF4D00"/>
+      <path d="M12 7 C9 3, 5 4, 4 6 M12 7 C15 3, 19 4, 20 6 M12 7 C12 2, 12 2, 12 4" stroke="#10B981" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </svg>`;
+
+    const SW_DIFFS = {
+      seedling:   { label: 'SEEDLING',   cols: 9,  rows: 9,  mines: 10 },
+      plantation: { label: 'PLANTATION', cols: 14, rows: 14, mines: 32 },
+      estate:     { label: 'ESTATE',     cols: 16, rows: 16, mines: 50 },
+      custom:     { label: 'CUSTOM',     cols: 12, rows: 12, mines: 22 }
+    };
+
+    let swDiff = 'seedling';
+    let swCols = 9;
+    let swRows = 9;
+    let swMines = 10;
+    let swBoard = [];
+    let swFirstClick = true;
+    let swGameOver = false;
+    let swWon = false;
+    let swFlags = 0;
+    let swSeconds = 0;
+    let swTimer = null;
+    let swTouchFlagMode = false;
+
+    function updateTouchModeLabel() {
+      const btn = document.getElementById('swTouchModeBtn');
+      if (swTouchFlagMode) {
+        btn.innerHTML = `🚩 <span>${currentLang === 'en' ? 'TAP: FLAG' : 'KETUK: TANDAI'}</span>`;
+      } else {
+        btn.innerHTML = `⛏ <span>${currentLang === 'en' ? 'TAP: DIG' : 'KETUK: GALI'}</span>`;
+      }
+    }
+
+    document.getElementById('swTouchModeBtn').addEventListener('click', () => {
+      swTouchFlagMode = !swTouchFlagMode;
+      updateTouchModeLabel();
+      playSfx(520, 0.025);
+    });
+
+    function initSawitGame() {
+      const cfg = SW_DIFFS[swDiff];
+      swCols = cfg.cols;
+      swRows = cfg.rows;
+      swMines = Math.min(cfg.mines, swCols * swRows - 9);
+      swFirstClick = true;
+      swGameOver = false;
+      swWon = false;
+      swFlags = 0;
+      swSeconds = 0;
+      clearInterval(swTimer);
+      swTimer = null;
+
+      swBoard = Array.from({ length: swRows }, (_, r) =>
+        Array.from({ length: swCols }, (_, c) => ({
+          r, c,
+          mine: false,
+          revealed: false,
+          flagged: false,
+          adj: 0,
+          hit: false
+        }))
+      );
+
+      document.getElementById('swHudDiff').textContent = cfg.label;
+      document.getElementById('swHudMines').textContent = swMines;
+      document.getElementById('swHudTime').textContent = '000s';
+      const st = document.getElementById('swHudState');
+      st.textContent = 'READY';
+      st.style.color = 'var(--emerald)';
+
+      renderSawitGrid();
+    }
+
+    function placeSawitMines(safeR, safeC) {
+      let placed = 0;
+      while (placed < swMines) {
+        const r = Math.floor(Math.random() * swRows);
+        const c = Math.floor(Math.random() * swCols);
+        if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+        if (!swBoard[r][c].mine) {
+          swBoard[r][c].mine = true;
+          placed++;
+        }
+      }
+      for (let r = 0; r < swRows; r++) {
+        for (let c = 0; c < swCols; c++) {
+          if (swBoard[r][c].mine) continue;
+          let count = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < swRows && nc >= 0 && nc < swCols && swBoard[nr][nc].mine) {
+                count++;
+              }
+            }
+          }
+          swBoard[r][c].adj = count;
+        }
+      }
+    }
+
+    function revealCell(r, c) {
+      if (swGameOver) return;
+      const cell = swBoard[r][c];
+      if (cell.flagged) return;
+
+      if (swFirstClick) {
+        swFirstClick = false;
+        placeSawitMines(r, c);
+        document.getElementById('swHudState').textContent = 'ACTIVE';
+        swTimer = setInterval(() => {
+          swSeconds = Math.min(999, swSeconds + 1);
+          document.getElementById('swHudTime').textContent = String(swSeconds).padStart(3, '0') + 's';
+        }, 1000);
+      }
+
+      // Chord reveal when clicking an already revealed numbered tile
+      if (cell.revealed && cell.adj > 0) {
+        let adjFlags = 0;
+        const hiddenNeighbors = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < swRows && nc >= 0 && nc < swCols) {
+              const nCell = swBoard[nr][nc];
+              if (nCell.flagged) adjFlags++;
+              else if (!nCell.revealed) hiddenNeighbors.push(nCell);
+            }
+          }
+        }
+        if (adjFlags === cell.adj && hiddenNeighbors.length > 0) {
+          hiddenNeighbors.forEach(n => revealCell(n.r, n.c));
+        }
+        return;
+      }
+
+      if (cell.revealed) return;
+
+      if (cell.mine) {
+        cell.revealed = true;
+        cell.hit = true;
+        swGameOver = true;
+        clearInterval(swTimer);
+        swBoard.forEach(row => row.forEach(t => {
+          if (t.mine) t.revealed = true;
+        }));
+        const st = document.getElementById('swHudState');
+        st.textContent = 'BOOM!';
+        st.style.color = 'var(--accent)';
+        playSfx(140, 0.24, 'sawtooth', 0.08);
+        triggerDuckReaction('BOOM!');
+        renderSawitGrid();
+        return;
+      }
+
+      // Flood-fill reveal
+      const queue = [cell];
+      cell.revealed = true;
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        if (cur.adj === 0) {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = cur.r + dr, nc = cur.c + dc;
+              if (nr >= 0 && nr < swRows && nc >= 0 && nc < swCols) {
+                const next = swBoard[nr][nc];
+                if (!next.revealed && !next.flagged && !next.mine) {
+                  next.revealed = true;
+                  queue.push(next);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      playSfx(540, 0.025, 'triangle', 0.035);
+      checkSawitWin();
+      renderSawitGrid();
+    }
+
+    function toggleFlag(r, c) {
+      if (swGameOver) return;
+      const cell = swBoard[r][c];
+      if (cell.revealed) return;
+      cell.flagged = !cell.flagged;
+      swFlags += cell.flagged ? 1 : -1;
+      document.getElementById('swHudMines').textContent = Math.max(0, swMines - swFlags);
+      playSfx(cell.flagged ? 700 : 420, 0.025);
+      renderSawitGrid();
+    }
+
+    function checkSawitWin() {
+      let unrevealedSafe = 0;
+      for (let r = 0; r < swRows; r++) {
+        for (let c = 0; c < swCols; c++) {
+          if (!swBoard[r][c].mine && !swBoard[r][c].revealed) {
+            unrevealedSafe++;
+          }
+        }
+      }
+      if (unrevealedSafe === 0) {
+        swGameOver = true;
+        swWon = true;
+        clearInterval(swTimer);
+        document.getElementById('swHudMines').textContent = '0';
+        const st = document.getElementById('swHudState');
+        st.textContent = 'CLEARED!';
+        st.style.color = 'var(--emerald)';
+        document.getElementById('swStatusBox').innerHTML =
+          `<strong>FIELD CLEARED IN ${swSeconds}s:</strong> Enter your callsign above to record this run!`;
+        playSfx(880, 0.14, 'triangle', 0.06);
+        triggerDuckReaction('GG! QUACK!');
+      }
+    }
+
+    function renderSawitGrid() {
+      const grid = document.getElementById('sawitGrid');
+      grid.style.setProperty('--cols', swCols);
+      let html = '';
+      for (let r = 0; r < swRows; r++) {
+        for (let c = 0; c < swCols; c++) {
+          const cell = swBoard[r][c];
+          if (cell.revealed) {
+            if (cell.mine) {
+              html += `<div class="tile revealed ${cell.hit ? 'mine-hit' : 'mine-shown'}">${SAWIT_SVG}</div>`;
+            } else if (cell.adj > 0) {
+              html += `<button type="button" class="tile revealed n${cell.adj}" data-r="${r}" data-c="${c}">${cell.adj}</button>`;
+            } else {
+              html += `<div class="tile revealed"></div>`;
+            }
+          } else if (cell.flagged) {
+            html += `<button type="button" class="tile flagged" data-r="${r}" data-c="${c}">🚩</button>`;
+          } else {
+            html += `<button type="button" class="tile" data-r="${r}" data-c="${c}"></button>`;
+          }
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    const sawitGridEl = document.getElementById('sawitGrid');
+    sawitGridEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-r]');
+      if (!btn) return;
+      const r = Number(btn.dataset.r);
+      const c = Number(btn.dataset.c);
+      if (swTouchFlagMode && !swBoard[r][c].revealed) {
+        toggleFlag(r, c);
+      } else {
+        revealCell(r, c);
+      }
+    });
+
+    sawitGridEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const btn = e.target.closest('[data-r]');
+      if (!btn) return;
+      toggleFlag(Number(btn.dataset.r), Number(btn.dataset.c));
+    });
+
+    document.querySelectorAll('[data-sw-diff]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-sw-diff]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        swDiff = btn.dataset.swDiff;
+        document.getElementById('swCustomBar').classList.toggle('open', swDiff === 'custom');
+        initSawitGame();
+        playSfx(560, 0.025);
+      });
+    });
+
+    document.getElementById('swApplyCustomBtn').addEventListener('click', () => {
+      const cols = Math.min(24, Math.max(6, parseInt(document.getElementById('swCustomCols').value, 10) || 12));
+      const rows = Math.min(20, Math.max(6, parseInt(document.getElementById('swCustomRows').value, 10) || 12));
+      const maxM = cols * rows - 9;
+      const mines = Math.min(maxM, Math.max(3, parseInt(document.getElementById('swCustomMines').value, 10) || 22));
+      SW_DIFFS.custom.cols = cols;
+      SW_DIFFS.custom.rows = rows;
+      SW_DIFFS.custom.mines = mines;
+      initSawitGame();
+      playSfx(620, 0.03);
+    });
+
+    document.getElementById('swNewGameBtn').addEventListener('click', () => {
+      initSawitGame();
+      playSfx(520, 0.025);
+    });
+
+    /* Sawit Leaderboard */
+    const DEFAULT_SAWIT_SCORES = [
+      { name: 'Treven', score: 18, mode: 'SEEDLING' },
+      { name: 'Raka', score: 54, mode: 'PLANTATION' },
+      { name: 'Kevin', score: 96, mode: 'ESTATE' }
+    ];
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderSawitLeaderboard(entries) {
+      const list = document.getElementById('swLeaderboardList');
+      const sorted = [...entries].sort((a, b) => Number(a.score) - Number(b.score)).slice(0, 8);
+      list.innerHTML = sorted.map((row, idx) => `
+        <div class="lb-row">
+          <span class="lb-rank">#${idx + 1}</span>
+          <span class="lb-name">${escapeHtml(row.name || 'Anon')}</span>
+          <span class="lb-mode">${escapeHtml(row.mode || 'SEEDLING')}</span>
+          <span class="lb-pts">${Number(row.score || 0)}s</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadSawitLeaderboard() {
+      const local = JSON.parse(localStorage.getItem('onlyven_sawit_scores') || 'null') || DEFAULT_SAWIT_SCORES;
+      renderSawitLeaderboard(local);
+      try {
+        const res = await fetch('scores.php?game=sawit', { cache: 'no-store' });
+        if (!res.ok) throw new Error('offline');
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          localStorage.setItem('onlyven_sawit_scores', JSON.stringify(data));
+          renderSawitLeaderboard(data);
+          document.getElementById('swLbTag').textContent = 'SCORES.PHP SYNCED';
+        }
+      } catch (e) {
+        document.getElementById('swLbTag').textContent = 'LOCAL BOARD';
+      }
+    }
+
+    document.getElementById('swScoreForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!swWon) {
+        document.getElementById('swStatusBox').innerHTML =
+          `<strong>NOT CLEARED YET:</strong> Win a Sawit Sweeper field first before submitting a time.`;
+        playSfx(260, 0.05);
+        return;
+      }
+      const input = document.getElementById('swPlayerName');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const entry = {
+        game: 'sawit',
+        name,
+        score: Math.max(1, swSeconds),
+        mode: SW_DIFFS[swDiff].label
+      };
+
+      const existing = JSON.parse(localStorage.getItem('onlyven_sawit_scores') || 'null') || [...DEFAULT_SAWIT_SCORES];
+      existing.push(entry);
+      existing.sort((a, b) => Number(a.score) - Number(b.score));
+      const trimmed = existing.slice(0, 15);
+      localStorage.setItem('onlyven_sawit_scores', JSON.stringify(trimmed));
+      renderSawitLeaderboard(trimmed);
+      input.value = '';
+      playSfx(740, 0.04);
+
+      try {
+        const res = await fetch('scores.php?game=sawit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        if (res.ok) {
+          const updated = await res.json();
+          if (Array.isArray(updated)) {
+            localStorage.setItem('onlyven_sawit_scores', JSON.stringify(updated));
+            renderSawitLeaderboard(updated);
+          }
+          document.getElementById('swStatusBox').innerHTML =
+            `<strong>SAVED TO SERVER:</strong> ${escapeHtml(entry.name)} (${entry.score}s) posted to scores.php.`;
+          return;
+        }
+      } catch (err) {}
+
+      document.getElementById('swStatusBox').innerHTML =
+        `<strong>SAVED LOCALLY:</strong> ${escapeHtml(entry.name)} (${entry.score}s) recorded on leaderboard.`;
+    });
+
+    initSawitGame();
+    loadSawitLeaderboard();
+
+    /* =========================================
+       5. BALLISTIC RANGE ENGINE (8-ROUND MAG)
+       ========================================= */
+    const canvas = document.getElementById('rangeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const MODES = {
+      timed:     { label: 'TIMED 45S',  finiteAmmo: true,  magSize: 8,  duration: 45, lmg: false, targetCount: 5 },
+      precision: { label: 'PRECISION',  finiteAmmo: true,  magSize: 8,  duration: 45, lmg: false, targetCount: 4 },
+      unlimited: { label: 'ENDLESS',    finiteAmmo: false, magSize: 99, duration: 0,  lmg: false, targetCount: 6 },
+      lmg:       { label: 'LMG STRESS', finiteAmmo: false, magSize: 99, duration: 0,  lmg: true,  targetCount: 6 }
+    };
+
+    let mode = 'timed';
+    let running = false;
+    let score = 0;
+    let shots = 0;
+    let hits = 0;
+    let streak = 0;
+    let ammo = 8;
+    let isReloading = false;
+    let reloadElapsed = 0;
+    const RELOAD_DURATION = 0.9;
+    let timeLeft = 45;
+
+    let pointer = { x: -999, y: -999, down: false };
+    let lmgCooldown = 0;
+    let recoilOffset = 0;
+    let muzzleFlash = 0;
+
+    let wallTiles = [];
+    let wallCols = 12;
+    let wallRows = 7;
+    let bulletHoles = [];
+    let targets = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    function getCanvasSize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      return { w: rect.width || 640, h: rect.height || 400 };
+    }
+
+    function resizeCanvas() {
+      const { w, h } = getCanvasSize();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (wallTiles.length === 0) initWall();
+    }
+
+    function initWall() {
+      wallCols = window.innerWidth < 640 ? 8 : 14;
+      wallRows = window.innerWidth < 640 ? 6 : 8;
+      wallTiles = [];
+      for (let r = 0; r < wallRows; r++) {
+        for (let c = 0; c < wallCols; c++) {
+          wallTiles.push({ r, c, hp: 3, maxHp: 3 });
+        }
+      }
+      bulletHoles = [];
+    }
+
+    function spawnTarget(index) {
+      const { w, h } = getCanvasSize();
+      const baseR = mode === 'precision'
+        ? (window.innerWidth < 640 ? 18 : 21)
+        : (window.innerWidth < 640 ? 24 : 28);
+      const speedMult = mode === 'precision' ? 1.45 : (mode === 'lmg' ? 1.2 : 1.0);
+      const dir = index % 2 === 0 ? 1 : -1;
+      return {
+        x: Math.random() * Math.max(80, w - 120) + 60,
+        y: Math.random() * Math.max(80, h - 130) + 65,
+        r: baseR,
+        vx: dir * (75 + Math.random() * 95) * speedMult,
+        vy: (Math.random() - 0.5) * 70 * speedMult
+      };
+    }
+
+    function resetTargets() {
+      targets = [];
+      const count = MODES[mode].targetCount;
+      for (let i = 0; i < count; i++) {
+        targets.push(spawnTarget(i));
+      }
+    }
+
+    function startReload(manual = false) {
+      if (!MODES[mode].finiteAmmo) return;
+      if (isReloading) return;
+      if (manual && ammo === MODES[mode].magSize) return;
+      isReloading = true;
+      reloadElapsed = 0;
+      playSfx(280, 0.08, 'sawtooth', 0.035);
+      updateHud();
+    }
+
+    function startSession() {
+      const cfg = MODES[mode];
+      running = true;
+      score = 0;
+      shots = 0;
+      hits = 0;
+      streak = 0;
+      ammo = cfg.magSize;
+      isReloading = false;
+      reloadElapsed = 0;
+      timeLeft = cfg.duration;
+      particles = [];
+      floatingTexts = [];
+      initWall();
+      resetTargets();
+      document.getElementById('overlayBox').classList.add('hidden');
+      updateHud();
+      playSfx(660, 0.04);
+    }
+
+    function endSession() {
+      running = false;
+      pointer.down = false;
+      const acc = shots > 0 ? Math.round((hits / shots) * 100) : 100;
+      document.getElementById('overlayTitle').textContent =
+        currentLang === 'en' ? `SESSION COMPLETE — ${score} PTS` : `SESI SELESAI — ${score} POIN`;
+      document.getElementById('overlaySub').textContent =
+        currentLang === 'en'
+          ? `Accuracy: ${acc}% (${hits}/${shots} hits). Enter your callsign below to save this run or restart.`
+          : `Akurasi: ${acc}% (${hits}/${shots} kena). Masukkan nama Anda di bawah untuk menyimpan skor atau mulai ulang.`;
+      document.getElementById('overlayStartBtn').textContent =
+        currentLang === 'en' ? 'PLAY AGAIN ⌖' : 'MAIN LAGI ⌖';
+      document.getElementById('overlayBox').classList.remove('hidden');
+      playSfx(360, 0.14, 'triangle', 0.05);
+    }
+
+    function addParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        if (particles.length > 110) particles.shift();
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 50 + Math.random() * 180;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 30,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6,
+          size: 2 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    function damageWallAt(x, y) {
+      const { w, h } = getCanvasSize();
+      const tileW = w / wallCols;
+      const tileH = h / wallRows;
+      const c = Math.floor(x / tileW);
+      const r = Math.floor(y / tileH);
+      const tile = wallTiles.find(t => t.r === r && t.c === c);
+
+      if (tile && tile.hp > 0) {
+        tile.hp -= 1;
+        addParticles(x, y, tile.hp === 0 ? '#FF4D00' : '#8E8E93', tile.hp === 0 ? 12 : 5);
+      }
+
+      if (bulletHoles.length > 90) bulletHoles.shift();
+      bulletHoles.push({ x, y, r: mode === 'lmg' ? 3.5 : 2.6 });
+    }
+
+    function fireAt(x, y) {
+      if (!running) return;
+      const cfg = MODES[mode];
+
+      if (cfg.finiteAmmo) {
+        if (isReloading) return;
+        if (ammo <= 0) {
+          startReload(false);
+          return;
+        }
+        ammo -= 1;
+      }
+
+      shots += 1;
+      recoilOffset = cfg.lmg ? 5 : 8;
+      muzzleFlash = 0.05;
+      if (cfg.lmg) {
+        playLmgShot();
+      } else {
+        playSfx(320, 0.045, 'square', 0.04);
+      }
+
+      let hitTarget = null;
+      let hitDist = Infinity;
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        const d = Math.hypot(x - t.x, y - t.y);
+        if (d <= t.r + 4 && d < hitDist) {
+          hitDist = d;
+          hitTarget = i;
+        }
+      }
+
+      if (hitTarget !== null) {
+        const t = targets[hitTarget];
+        hits += 1;
+        streak += 1;
+        const bullseye = hitDist <= t.r * 0.42;
+        const pts = (bullseye ? 150 : 100) + Math.min(streak * 10, 100);
+        score += pts;
+
+        addParticles(t.x, t.y, bullseye ? '#FF4D00' : '#10B981', 10);
+        floatingTexts.push({
+          x: t.x,
+          y: t.y - 10,
+          text: bullseye ? `+${pts} BULLSEYE` : `+${pts}`,
+          life: 0.65,
+          color: bullseye ? '#FF4D00' : '#10B981'
+        });
+        targets[hitTarget] = spawnTarget(hitTarget);
+        playSfx(bullseye ? 880 : 720, 0.04, 'triangle', 0.045);
+      } else {
+        streak = 0;
+        damageWallAt(x, y);
+      }
+
+      if (cfg.finiteAmmo && ammo === 0) {
+        startReload(false);
+      }
+
+      updateHud();
+    }
+
+    function updateHud() {
+      const cfg = MODES[mode];
+      document.getElementById('hudMode').textContent = cfg.label;
+      document.getElementById('hudScore').textContent = score.toLocaleString('en-US');
+      const acc = shots > 0 ? Math.round((hits / shots) * 100) : 100;
+      document.getElementById('hudCombo').textContent = `${streak}x · ${acc}%`;
+
+      const ammoEl = document.getElementById('hudAmmo');
+      const fillEl = document.getElementById('reloadFill');
+
+      if (!cfg.finiteAmmo) {
+        ammoEl.textContent = cfg.lmg ? '∞ LMG BELT' : '∞ UNLIMITED';
+        fillEl.style.width = '100%';
+        fillEl.style.background = 'var(--cobalt)';
+      } else if (isReloading) {
+        ammoEl.textContent = currentLang === 'en' ? 'RELOADING...' : 'MENGISI...';
+        const pct = Math.min(100, Math.round((reloadElapsed / RELOAD_DURATION) * 100));
+        fillEl.style.width = pct + '%';
+        fillEl.style.background = 'var(--accent)';
+      } else {
+        ammoEl.textContent = `${ammo} / ${cfg.magSize}`;
+        fillEl.style.width = Math.round((ammo / cfg.magSize) * 100) + '%';
+        fillEl.style.background = ammo <= 2 ? 'var(--accent)' : 'var(--emerald)';
+      }
+
+      const intactTiles = wallTiles.filter(t => t.hp > 0).length;
+      const wallPct = wallTiles.length > 0 ? Math.round((intactTiles / wallTiles.length) * 100) : 100;
+      document.getElementById('hudTime').textContent =
+        cfg.duration > 0 ? `${Math.max(0, timeLeft).toFixed(1)}s` : `WALL ${wallPct}%`;
+    }
+
+    /* =========================================
+       6. CANVAS RENDER & GAME LOOP
+       ========================================= */
+    let lastTime = performance.now();
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (activeGame === 'range') {
+        const { w, h } = getCanvasSize();
+        const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+
+        if (running) {
+          if (MODES[mode].duration > 0) {
+            timeLeft -= dt;
+            if (timeLeft <= 0) {
+              timeLeft = 0;
+              updateHud();
+              endSession();
+            }
+          }
+
+          if (isReloading) {
+            reloadElapsed += dt;
+            if (reloadElapsed >= RELOAD_DURATION) {
+              isReloading = false;
+              ammo = MODES[mode].magSize;
+              playSfx(640, 0.04, 'triangle', 0.04);
+            }
+            updateHud();
+          }
+
+          if (MODES[mode].lmg && pointer.down) {
+            lmgCooldown -= dt;
+            if (lmgCooldown <= 0) {
+              lmgCooldown = 0.065;
+              const jitterX = (Math.random() - 0.5) * 16;
+              const jitterY = (Math.random() - 0.5) * 16;
+              fireAt(pointer.x + jitterX, pointer.y + jitterY);
+            }
+          }
+
+          if (MODES[mode].duration > 0) {
+            document.getElementById('hudTime').textContent = `${Math.max(0, timeLeft).toFixed(1)}s`;
+          }
+        }
+
+        recoilOffset = Math.max(0, recoilOffset - dt * 45);
+        muzzleFlash = Math.max(0, muzzleFlash - dt);
+
+        ctx.fillStyle = isDark ? '#141417' : '#F4F3EF';
+        ctx.fillRect(0, 0, w, h);
+
+        const tileW = w / wallCols;
+        const tileH = h / wallRows;
+        for (let i = 0; i < wallTiles.length; i++) {
+          const t = wallTiles[i];
+          const tx = t.c * tileW;
+          const ty = t.r * tileH;
+
+          if (t.hp > 0) {
+            const dmgRatio = t.hp / t.maxHp;
+            if (isDark) {
+              ctx.fillStyle = dmgRatio === 1 ? '#1B1B20' : (dmgRatio > 0.5 ? '#221E1D' : '#2A1B18');
+              ctx.strokeStyle = '#2B2B33';
+            } else {
+              ctx.fillStyle = dmgRatio === 1 ? '#ECEAE3' : (dmgRatio > 0.5 ? '#E6DDD5' : '#DFC7BC');
+              ctx.strokeStyle = '#D6D4CC';
+            }
+            ctx.lineWidth = 1;
+            ctx.fillRect(tx + 1, ty + 1, tileW - 2, tileH - 2);
+            ctx.strokeRect(tx + 1, ty + 1, tileW - 2, tileH - 2);
+
+            if (t.hp < t.maxHp) {
+              ctx.strokeStyle = isDark ? 'rgba(255,77,0,0.45)' : 'rgba(255,77,0,0.55)';
+              ctx.beginPath();
+              ctx.moveTo(tx + tileW * 0.25, ty + tileH * 0.25);
+              ctx.lineTo(tx + tileW * 0.55, ty + tileH * 0.52);
+              ctx.lineTo(tx + tileW * 0.78, ty + tileH * 0.75);
+              if (t.hp === 1) {
+                ctx.moveTo(tx + tileW * 0.72, ty + tileH * 0.22);
+                ctx.lineTo(tx + tileW * 0.3, ty + tileH * 0.78);
+              }
+              ctx.stroke();
+            }
+          } else {
+            ctx.strokeStyle = isDark ? 'rgba(255,77,0,0.14)' : 'rgba(17,17,17,0.12)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + tileW, ty + tileH);
+            ctx.stroke();
+          }
+        }
+
+        for (let i = 0; i < bulletHoles.length; i++) {
+          const b = bulletHoles[i];
+          ctx.fillStyle = isDark ? '#09090B' : '#2A2927';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = 0; i < targets.length; i++) {
+          const t = targets[i];
+          if (running) {
+            t.x += t.vx * dt;
+            t.y += t.vy * dt;
+            if (t.x - t.r < 12) { t.x = 12 + t.r; t.vx *= -1; }
+            if (t.x + t.r > w - 12) { t.x = w - 12 - t.r; t.vx *= -1; }
+            if (t.y - t.r < 16) { t.y = 16 + t.r; t.vy *= -1; }
+            if (t.y + t.r > h - 16) { t.y = h - 16 - t.r; t.vy *= -1; }
+          }
+
+          ctx.fillStyle = isDark ? '#ECECE8' : '#111111';
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FF4D00';
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r * 0.66, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = isDark ? '#141417' : '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 28 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, ft.life / 0.65);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        if (isReloading) {
+          const barW = 140;
+          const barH = 10;
+          const bx = w / 2 - barW / 2;
+          const by = h - 34;
+          const pct = Math.min(1, reloadElapsed / RELOAD_DURATION);
+
+          ctx.fillStyle = isDark ? 'rgba(14,14,16,0.9)' : 'rgba(255,255,255,0.92)';
+          ctx.fillRect(bx - 6, by - 18, barW + 12, 34);
+          ctx.strokeStyle = '#FF4D00';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx - 6, by - 18, barW + 12, 34);
+
+          ctx.fillStyle = '#FF4D00';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(currentLang === 'en' ? 'AUTO RELOADING...' : 'AUTO RELOAD...', w / 2, by - 5);
+
+          ctx.fillStyle = isDark ? '#2A2A30' : '#D6D4CC';
+          ctx.fillRect(bx, by, barW, barH);
+          ctx.fillStyle = '#FF4D00';
+          ctx.fillRect(bx, by, barW * pct, barH);
+        }
+
+        if (pointer.x > 0 && pointer.y > 0) {
+          const rx = pointer.x;
+          const ry = pointer.y - recoilOffset;
+          const rSize = 14 + recoilOffset * 0.7;
+
+          ctx.strokeStyle = isReloading ? '#8E8E93' : '#FF4D00';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rSize, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(rx - rSize - 5, ry);
+          ctx.lineTo(rx - 5, ry);
+          ctx.moveTo(rx + 5, ry);
+          ctx.lineTo(rx + rSize + 5, ry);
+          ctx.moveTo(rx, ry - rSize - 5);
+          ctx.lineTo(rx, ry - 5);
+          ctx.moveTo(rx, ry + 5);
+          ctx.lineTo(rx, ry + rSize + 5);
+          ctx.stroke();
+
+          if (muzzleFlash > 0) {
+            ctx.fillStyle = 'rgba(255, 77, 0, 0.32)';
+            ctx.beginPath();
+            ctx.arc(rx, ry, 18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      updateDuckPet(dt);
+      requestAnimationFrame(loop);
+    }
+
+    /* =========================================
+       7. POINTER & KEYBOARD CONTROLS
+       ========================================= */
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pos = getPointerPos(e);
+      pointer.x = pos.x;
+      pointer.y = pos.y;
+      pointer.down = true;
+      lmgCooldown = 0.065;
+      if (running) {
+        fireAt(pos.x, pos.y);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getPointerPos(e);
+      pointer.x = pos.x;
+      pointer.y = pos.y;
+    });
+
+    window.addEventListener('pointerup', () => {
+      pointer.down = false;
+    });
+
+    window.addEventListener('pointercancel', () => {
+      pointer.down = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r' && document.activeElement.tagName !== 'INPUT') {
+        startReload(true);
+      }
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        startSession();
+      });
+    });
+
+    document.getElementById('overlayStartBtn').addEventListener('click', startSession);
+    document.getElementById('startBtn').addEventListener('click', startSession);
+    document.getElementById('reloadBtn').addEventListener('click', () => startReload(true));
+    document.getElementById('repairWallBtn').addEventListener('click', () => {
+      initWall();
+      updateHud();
+      playSfx(620, 0.04);
+    });
+
+    /* Range Leaderboard */
+    const DEFAULT_SCORES = [
+      { name: 'Treven', score: 2450, mode: 'TIMED 45S' },
+      { name: 'Raka', score: 1900, mode: 'PRECISION' },
+      { name: 'Kevin', score: 1650, mode: 'TIMED 45S' }
+    ];
+
+    function renderLeaderboard(entries) {
+      const list = document.getElementById('leaderboardList');
+      const sorted = [...entries].sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 8);
+      list.innerHTML = sorted.map((row, idx) => `
+        <div class="lb-row">
+          <span class="lb-rank">#${idx + 1}</span>
+          <span class="lb-name">${escapeHtml(row.name || 'Anon')}</span>
+          <span class="lb-mode">${escapeHtml(row.mode || 'RANGE')}</span>
+          <span class="lb-pts">${Number(row.score || 0).toLocaleString('en-US')}</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadLeaderboard() {
+      const localScores = JSON.parse(localStorage.getItem('onlyven_range_scores') || 'null') || DEFAULT_SCORES;
+      renderLeaderboard(localScores);
+      try {
+        const res = await fetch('scores.php?game=range', { cache: 'no-store' });
+        if (!res.ok) throw new Error('offline');
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          localStorage.setItem('onlyven_range_scores', JSON.stringify(data));
+          renderLeaderboard(data);
+          document.getElementById('lbSourceTag').textContent = 'SCORES.PHP SYNCED';
+        }
+      } catch (e) {
+        document.getElementById('lbSourceTag').textContent = 'LOCAL BOARD';
+      }
+    }
+
+    document.getElementById('scoreForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('playerNameInput');
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      const entry = {
+        game: 'range',
+        name,
+        score,
+        mode: MODES[mode].label
+      };
+
+      const existing = JSON.parse(localStorage.getItem('onlyven_range_scores') || 'null') || [...DEFAULT_SCORES];
+      existing.push(entry);
+      existing.sort((a, b) => Number(b.score) - Number(a.score));
+      const trimmed = existing.slice(0, 15);
+      localStorage.setItem('onlyven_range_scores', JSON.stringify(trimmed));
+      renderLeaderboard(trimmed);
+      nameInput.value = '';
+      playSfx(740, 0.04);
+
+      try {
+        const res = await fetch('scores.php?game=range', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        if (res.ok) {
+          const updated = await res.json();
+          if (Array.isArray(updated)) {
+            localStorage.setItem('onlyven_range_scores', JSON.stringify(updated));
+            renderLeaderboard(updated);
+          }
+          document.getElementById('scoreStatus').innerHTML =
+            `<strong>SAVED TO SERVER:</strong> ${escapeHtml(entry.name)} (${entry.score} pts) posted to scores.php.`;
+          return;
+        }
+      } catch (err) {}
+
+      document.getElementById('scoreStatus').innerHTML =
+        `<strong>SAVED LOCALLY:</strong> ${escapeHtml(entry.name)} (${entry.score} pts) recorded on leaderboard.`;
+    });
+
+    /* =========================================
+       8. WALKING PIXEL DUCK PET
+       ========================================= */
+    const duckLane = document.getElementById('duckLane');
+    const duckPet = document.getElementById('duckPet');
+    const duckBubble = document.getElementById('duckBubble');
+    let duckX = 24;
+    let duckDir = 1;
+    let duckBob = 0;
+    let bubbleTimer = null;
+
+    function triggerDuckReaction(text = 'QUACK!') {
+      duckBubble.textContent = text;
+      duckBubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1400);
+    }
+
+    duckPet.addEventListener('click', () => {
+      duckDir *= -1;
+      duckPet.classList.toggle('flip', duckDir < 0);
+      playSfx(620, 0.06, 'sawtooth', 0.04);
+      setTimeout(() => playSfx(520, 0.07, 'sawtooth', 0.035), 65);
+      triggerDuckReaction('QUACK!');
+    });
+
+    function updateDuckPet(dt) {
+      const maxW = Math.max(80, duckLane.clientWidth - 52);
+      duckX += duckDir * 36 * dt;
+      duckBob += dt * 10;
+      if (duckX >= maxW) {
+        duckX = maxW;
+        duckDir = -1;
+        duckPet.classList.add('flip');
+      } else if (duckX <= 12) {
+        duckX = 12;
+        duckDir = 1;
+        duckPet.classList.remove('flip');
+      }
+      const hop = Math.abs(Math.sin(duckBob)) * 3;
+      duckPet.style.transform = `translate3d(${duckX}px, ${-hop}px, 0)`;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    initWall();
+    resetTargets();
+    updateHud();
+    loadLeaderboard();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

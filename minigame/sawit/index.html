@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>onlyven.click/minigame/sawit — Sawit Sweeper // SYS.26</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F3EF;
+      --surface: #FFFFFF;
+      --surface-2: #ECEAE3;
+      --tile-hidden: #E2DFD5;
+      --tile-hover: #D6D2C4;
+      --tile-open: #F9F8F5;
+      --ink: #111111;
+      --ink-muted: #5A5955;
+      --border: #D6D4CC;
+      --border-strong: #111111;
+      --accent: #FF4D00;
+      --cobalt: #0055FF;
+      --emerald: #0E9F6E;
+      --amber: #D97706;
+      --radius: 4px;
+      --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0E0E10;
+      --surface: #18181C;
+      --surface-2: #1F1F24;
+      --tile-hidden: #26262D;
+      --tile-hover: #303039;
+      --tile-open: #131316;
+      --ink: #ECECE8;
+      --ink-muted: #8E8E93;
+      --border: #2A2A30;
+      --border-strong: #3E3E46;
+      --accent: #FF4D00;
+      --cobalt: #3B82F6;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding-top: env(safe-area-inset-top);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .back-link, .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .back-link:hover, .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-box {
+      display: inline-flex;
+      height: 34px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2px;
+    }
+    .lang-btn {
+      height: 28px;
+      padding: 0 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 2px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-top: 14px;
+      padding-bottom: max(28px, calc(20px + env(safe-area-inset-bottom)));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 640px) {
+      .hud-grid {
+        gap: 8px;
+      }
+    }
+    .hud-card {
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .hud-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (min-width: 640px) {
+      .hud-lbl {
+        font-size: 10px;
+      }
+    }
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    @media (min-width: 640px) {
+      .hud-val {
+        font-size: 20px;
+      }
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mode-group, .action-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mode-btn {
+      height: 36px;
+      padding: 0 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .mode-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .tap-mode-btn {
+      height: 36px;
+      padding: 0 12px;
+      background: var(--emerald);
+      border: 1px solid var(--emerald);
+      border-radius: var(--radius);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .tap-mode-btn.flag-active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .reset-btn {
+      height: 36px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .reset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .custom-panel {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .custom-panel.open {
+      display: flex;
+    }
+    .custom-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .custom-input {
+      width: 64px;
+      height: 34px;
+      padding: 0 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+    }
+    .apply-btn {
+      height: 34px;
+      padding: 0 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .status-banner.lost {
+      border-left-color: var(--accent);
+    }
+    .status-banner.won {
+      border-left-color: var(--emerald);
+    }
+
+    .board-viewport {
+      width: 100%;
+      max-height: 62vh;
+      min-height: 300px;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .board-grid {
+      display: grid;
+      gap: 2px;
+      background: var(--border);
+      border: 2px solid var(--border-strong);
+      border-radius: 2px;
+      margin: auto;
+      -webkit-touch-callout: none;
+    }
+    .cell {
+      width: 32px;
+      height: 32px;
+      background: var(--tile-hidden);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 0.08s ease;
+    }
+    @media (min-width: 640px) {
+      .cell {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+      }
+      .cell:hover:not(.open) {
+        background: var(--tile-hover);
+      }
+    }
+    .cell.open {
+      background: var(--tile-open);
+      cursor: default;
+    }
+    .cell.boom {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .cell.wrong-flag {
+      background: color-mix(in srgb, var(--accent) 25%, var(--tile-open));
+    }
+
+    .n1 { color: var(--cobalt); }
+    .n2 { color: var(--emerald); }
+    .n3 { color: var(--accent); }
+    .n4 { color: #8B5CF6; }
+    .n5 { color: #EC4899; }
+    .n6 { color: #06B6D4; }
+    .n7 { color: var(--amber); }
+    .n8 { color: var(--ink); }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 720px) {
+      .bottom-grid {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+    .panel-box {
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .planter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .planter-input {
+      flex: 1;
+      height: 34px;
+      padding: 0 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+    }
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--ink-muted);
+    }
+    .lb-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 6px;
+      background: var(--surface-2);
+      border-radius: 2px;
+    }
+    .lb-item strong {
+      color: var(--emerald);
+    }
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/minigame" class="back-link" data-i18n="nav.back">← ARCADE HUB</a>
+
+      <div class="nav-right">
+        <button type="button" class="pill" id="sfxBtn">SFX: ON</button>
+        <div class="lang-box">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="id">ID</button>
+        </div>
+        <button type="button" class="pill" id="themeBtn" aria-label="Toggle Color Theme">☀/☾</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- HUD -->
+    <div class="hud-grid">
+      <div class="hud-card">
+        <div class="hud-lbl" data-i18n="hud.mines">SAWIT LEFT</div>
+        <div class="hud-val" id="hudMines" style="color: var(--accent);">10</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-lbl" data-i18n="hud.time">TIME</div>
+        <div class="hud-val" id="hudTime">000s</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-lbl" data-i18n="hud.cleared">CLEARED</div>
+        <div class="hud-val" id="hudCleared">0%</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-lbl" data-i18n="hud.best">GLOBAL BEST</div>
+        <div class="hud-val" id="hudBest" style="color: var(--emerald);">—</div>
+      </div>
+    </div>
+
+    <!-- Modes & Controls -->
+    <div class="controls-bar">
+      <div class="mode-group">
+        <button type="button" class="mode-btn active" data-preset="seedling">SEEDLING 9×9</button>
+        <button type="button" class="mode-btn" data-preset="plantation">PLANTATION 16×16</button>
+        <button type="button" class="mode-btn" data-preset="estate">ESTATE 30×16</button>
+        <button type="button" class="mode-btn" data-preset="custom" data-i18n="mode.custom">CUSTOM</button>
+      </div>
+
+      <div class="action-group">
+        <button type="button" class="tap-mode-btn" id="tapModeBtn" data-i18n="tap.dig">MODE: DIG</button>
+        <button type="button" class="reset-btn" id="resetBtn" data-i18n="btn.reset">NEW FIELD ↻</button>
+      </div>
+    </div>
+
+    <!-- Custom Grid Settings -->
+    <div class="custom-panel" id="customPanel">
+      <label class="custom-field">
+        <span data-i18n="cust.rows">ROWS</span>
+        <input type="number" class="custom-input" id="custRows" value="12" min="6" max="30" inputmode="numeric" />
+      </label>
+      <label class="custom-field">
+        <span data-i18n="cust.cols">COLS</span>
+        <input type="number" class="custom-input" id="custCols" value="12" min="6" max="36" inputmode="numeric" />
+      </label>
+      <label class="custom-field">
+        <span data-i18n="cust.mines">SAWIT</span>
+        <input type="number" class="custom-input" id="custMines" value="20" min="1" max="300" inputmode="numeric" />
+      </label>
+      <button type="button" class="apply-btn" id="applyCustomBtn" data-i18n="cust.apply">GENERATE</button>
+    </div>
+
+    <!-- Live Status Banner -->
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText" data-i18n="status.ready">TAP ANY PLOT TO START SURVEYING (FIRST TAP IS SAFE)</span>
+      <span id="gridDimLabel">9×9 // 10</span>
+    </div>
+
+    <!-- Scrollable Grid Board -->
+    <div class="board-viewport" id="boardViewport">
+      <div class="board-grid" id="boardGrid" role="grid" aria-label="Sawit Sweeper Field"></div>
+    </div>
+
+    <!-- Planter Leaderboard & Field Manual -->
+    <div class="bottom-grid">
+      <div class="panel-box">
+        <div class="panel-head">
+          <span data-i18n="lb.title">PLANTER LEADERBOARD</span>
+          <span id="lbModeTag" style="color: var(--accent);">SEEDLING · GLOBAL</span>
+        </div>
+        <div class="planter-row">
+          <input type="text" class="planter-input" id="planterNameInput" maxlength="16" placeholder="Planter Name (e.g. Treven)" />
+        </div>
+        <div class="lb-list" id="lbList"></div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-head">
+          <span data-i18n="guide.title">FIELD CONTROLS // MOBILE & PC</span>
+          <span style="color: var(--emerald);">SYS.26</span>
+        </div>
+        <div class="guide-list">
+          <div data-i18n="guide.1">• TAP / LEFT-CLICK: Dig plot (or chord neighbors when flags match number).</div>
+          <div data-i18n="guide.2">• HOLD (0.4s) / RIGHT-CLICK / FLAG MODE: Mark suspected Sawit hazard.</div>
+          <div data-i18n="guide.3">• DRAG BOARD: Pan smoothly across 16×16 and 30×16 grids on mobile.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* ================================
+       1. INLINE CRISP SVG ICONS
+       ================================ */
+    const SVG_FLAG = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3.5 2V14" stroke="#FF4D00" stroke-width="2" stroke-linecap="round"/>
+      <path d="M4 2.5L13 5.5L4 8.5V2.5Z" fill="#FF4D00"/>
+    </svg>`;
+
+    const SVG_SAWIT = `<svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <circle cx="9" cy="10" r="5" fill="#10B981"/>
+      <circle cx="7.5" cy="8.5" r="1.3" fill="#FF4D00"/>
+      <circle cx="10.5" cy="9" r="1.3" fill="#FF4D00"/>
+      <circle cx="9" cy="11.5" r="1.3" fill="#FF4D00"/>
+      <path d="M9 5C9 3 6.5 2 4.5 2.5M9 5C9 3 11.5 2 13.5 2.5M9 5V1.8" stroke="#10B981" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`;
+
+    const SVG_CROSS = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 3L13 13M13 3L3 13" stroke="#FF4D00" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`;
+
+    /* ================================
+       2. THEME & BILINGUAL DICTIONARY
+       ================================ */
+    const htmlEl = document.documentElement;
+    const savedTheme = localStorage.getItem('onlyven_theme');
+    if (savedTheme) htmlEl.setAttribute('data-theme', savedTheme);
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('onlyven_theme', next);
+      playTone(440, 0.03);
+    });
+
+    const dict = {
+      en: {
+        'nav.back': '← ARCADE HUB',
+        'hud.mines': 'SAWIT LEFT',
+        'hud.time': 'TIME',
+        'hud.cleared': 'CLEARED',
+        'hud.best': 'GLOBAL BEST',
+        'mode.custom': 'CUSTOM',
+        'tap.dig': 'MODE: DIG',
+        'tap.flag': 'MODE: FLAG',
+        'btn.reset': 'NEW FIELD ↻',
+        'cust.rows': 'ROWS',
+        'cust.cols': 'COLS',
+        'cust.mines': 'SAWIT',
+        'cust.apply': 'GENERATE',
+        'status.ready': 'TAP ANY PLOT TO START SURVEYING (FIRST TAP IS SAFE)',
+        'status.active': 'SURVEY IN PROGRESS — CLEAR ALL SAFE PLOTS',
+        'status.won': 'ESTATE CLEARED! RECORD SYNCED TO SERVER.',
+        'status.lost': 'HAZARD TRIGGERED! TAP NEW FIELD TO RETRY.',
+        'lb.title': 'PLANTER LEADERBOARD',
+        'lb.empty': 'No clears recorded for this grid yet.',
+        'guide.title': 'FIELD CONTROLS // MOBILE & PC',
+        'guide.1': '• TAP / LEFT-CLICK: Dig plot (or chord neighbors when flags match number).',
+        'guide.2': '• HOLD (0.4s) / RIGHT-CLICK / FLAG MODE: Mark suspected Sawit hazard.',
+        'guide.3': '• DRAG BOARD: Pan smoothly across 16×16 and 30×16 grids on mobile.'
+      },
+      id: {
+        'nav.back': '← HUB ARKADE',
+        'hud.mines': 'SISA SAWIT',
+        'hud.time': 'WAKTU',
+        'hud.cleared': 'SELESAI',
+        'hud.best': 'REKOR GLOBAL',
+        'mode.custom': 'KUSTOM',
+        'tap.dig': 'MODE: GALI',
+        'tap.flag': 'MODE: TANDAI',
+        'btn.reset': 'LAHAN BARU ↻',
+        'cust.rows': 'BARIS',
+        'cust.cols': 'KOLOM',
+        'cust.mines': 'SAWIT',
+        'cust.apply': 'BUAT GRID',
+        'status.ready': 'KETUK PETAK MANA SAJA UNTUK MULAI (KLIK PERTAMA AMAN)',
+        'status.active': 'SURVEI BERJALAN — BERSIHKAN SEMUA PETAK AMAN',
+        'status.won': 'LAHAN BERSIH! REKOR TERSIMPAN KE SERVER.',
+        'status.lost': 'TERKENA SAWIT! TEKAN LAHAN BARU UNTUK ULANG.',
+        'lb.title': 'PAPAN SKOR PEKEBUN',
+        'lb.empty': 'Belum ada rekor selesai untuk ukuran grid ini.',
+        'guide.title': 'KONTROL LAPANGAN // HP & PC',
+        'guide.1': '• KETUK / KLIK KIRI: Gali petak (atau buka sekitar jika bendera pas).',
+        'guide.2': '• TAHAN (0.4d) / KLIK KANAN / MODE TANDAI: Pasang bendera Sawit.',
+        'guide.3': '• GESER PAPAN: Geser layar dengan mulus pada grid 16×16 dan 30×16.'
+      }
+    };
+
+    let lang = 'en';
+    function setLang(next) {
+      lang = next;
+      htmlEl.setAttribute('lang', next);
+      localStorage.setItem('onlyven_lang', next);
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === next));
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[lang][k]) el.textContent = dict[lang][k];
+      });
+      updateTapModeBtn();
+      updateStatusBanner();
+      renderLeaderboard();
+    }
+
+    const savedLang = localStorage.getItem('onlyven_lang');
+    if (savedLang && dict[savedLang]) lang = savedLang;
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => setLang(btn.dataset.lang));
+    });
+
+    /* ================================
+       3. PROCEDURAL AUDIO
+       ================================ */
+    let sfx = true;
+    let actx = null;
+    const sfxBtn = document.getElementById('sfxBtn');
+    sfxBtn.addEventListener('click', () => {
+      sfx = !sfx;
+      sfxBtn.textContent = sfx ? 'SFX: ON' : 'SFX: OFF';
+      if (sfx) playTone(640, 0.03);
+    });
+
+    function unlockAudio() {
+      try {
+        if (!actx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) actx = new Ctx();
+        }
+        if (actx && actx.state === 'suspended') {
+          actx.resume();
+        }
+      } catch (e) {}
+    }
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+
+    function playTone(freq, dur = 0.04, type = 'triangle', gainVal = 0.05) {
+      if (!sfx) return;
+      try {
+        unlockAudio();
+        if (!actx) return;
+        const osc = actx.createOscillator();
+        const g = actx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, actx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.4), actx.currentTime + dur);
+        g.gain.setValueAtTime(gainVal, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        osc.connect(g);
+        g.connect(actx.destination);
+        osc.start();
+        osc.stop(actx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    /* ================================
+       4. SAWIT SWEEPER ENGINE
+       ================================ */
+    const PRESETS = {
+      seedling:   { rows: 9,  cols: 9,  mines: 10 },
+      plantation: { rows: 16, cols: 16, mines: 40 },
+      estate:     { rows: 16, cols: 30, mines: 99 }
+    };
+
+    let currentPreset = 'seedling';
+    let rows = 9;
+    let cols = 9;
+    let totalMines = 10;
+    let grid = [];
+    let firstMove = true;
+    let gameOver = false;
+    let gameWon = false;
+    let flagMode = false;
+    let elapsedSec = 0;
+    let timerInterval = null;
+    let globalBoards = null;
+
+    const boardGridEl = document.getElementById('boardGrid');
+    const planterInput = document.getElementById('planterNameInput');
+    planterInput.value = localStorage.getItem('onlyven_sawit_planter') || 'Treven';
+    planterInput.addEventListener('input', () => {
+      localStorage.setItem('onlyven_sawit_planter', planterInput.value.trim() || 'Treven');
+    });
+
+    function updateTapModeBtn() {
+      const btn = document.getElementById('tapModeBtn');
+      btn.classList.toggle('flag-active', flagMode);
+      btn.textContent = flagMode ? dict[lang]['tap.flag'] : dict[lang]['tap.dig'];
+    }
+    document.getElementById('tapModeBtn').addEventListener('click', () => {
+      flagMode = !flagMode;
+      updateTapModeBtn();
+      playTone(flagMode ? 680 : 480, 0.03);
+    });
+
+    function updateStatusBanner() {
+      const banner = document.getElementById('statusBanner');
+      const textEl = document.getElementById('statusText');
+      banner.classList.remove('won', 'lost');
+      if (gameWon) {
+        banner.classList.add('won');
+        textEl.textContent = dict[lang]['status.won'];
+      } else if (gameOver) {
+        banner.classList.add('lost');
+        textEl.textContent = dict[lang]['status.lost'];
+      } else if (firstMove) {
+        textEl.textContent = dict[lang]['status.ready'];
+      } else {
+        textEl.textContent = dict[lang]['status.active'];
+      }
+      document.getElementById('gridDimLabel').textContent = `${cols}×${rows} // ${totalMines}`;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        elapsedSec = Math.min(999, elapsedSec + 1);
+        document.getElementById('hudTime').textContent = String(elapsedSec).padStart(3, '0') + 's';
+      }, 1000);
+    }
+
+    function initGame() {
+      stopTimer();
+      firstMove = true;
+      gameOver = false;
+      gameWon = false;
+      elapsedSec = 0;
+      document.getElementById('hudTime').textContent = '000s';
+
+      grid = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => ({
+          r, c,
+          mine: false,
+          open: false,
+          flagged: false,
+          boom: false,
+          adj: 0
+        }))
+      );
+
+      buildBoardDOM();
+      updateHud();
+      updateStatusBanner();
+      renderLeaderboard();
+    }
+
+    function buildBoardDOM() {
+      boardGridEl.style.gridTemplateColumns = `repeat(${cols}, 32px)`;
+      if (window.innerWidth >= 640) {
+        boardGridEl.style.gridTemplateColumns = `repeat(${cols}, 34px)`;
+      }
+      let html = '';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          html += `<div class="cell" id="c-${r}-${c}" data-r="${r}" data-c="${c}" role="gridcell"></div>`;
+        }
+      }
+      boardGridEl.innerHTML = html;
+    }
+
+    function placeMines(safeR, safeC) {
+      const candidates = [];
+      const strictSafe = (rows * cols - 9) >= totalMines;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (strictSafe) {
+            if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+          } else {
+            if (r === safeR && c === safeC) continue;
+          }
+          candidates.push([r, c]);
+        }
+      }
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      for (let m = 0; m < Math.min(totalMines, candidates.length); m++) {
+        const [mr, mc] = candidates[m];
+        grid[mr][mc].mine = true;
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].mine) continue;
+          let count = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc].mine) {
+                count++;
+              }
+            }
+          }
+          grid[r][c].adj = count;
+        }
+      }
+    }
+
+    function renderCell(r, c) {
+      const cell = grid[r][c];
+      const el = document.getElementById(`c-${r}-${c}`);
+      if (!el) return;
+
+      el.className = 'cell';
+      el.innerHTML = '';
+
+      if (cell.open) {
+        el.classList.add('open');
+        if (cell.mine) {
+          if (cell.boom) el.classList.add('boom');
+          el.innerHTML = SVG_SAWIT;
+        } else if (cell.adj > 0) {
+          el.classList.add('n' + cell.adj);
+          el.textContent = cell.adj;
+        }
+      } else if (cell.flagged) {
+        if (gameOver && !cell.mine) {
+          el.classList.add('wrong-flag');
+          el.innerHTML = SVG_CROSS;
+        } else {
+          el.innerHTML = SVG_FLAG;
+        }
+      } else if (gameOver && cell.mine) {
+        el.classList.add('open');
+        el.innerHTML = SVG_SAWIT;
+      }
+    }
+
+    function toggleFlag(r, c) {
+      if (gameOver || gameWon) return;
+      const cell = grid[r][c];
+      if (cell.open) return;
+      cell.flagged = !cell.flagged;
+      renderCell(r, c);
+      updateHud();
+      playTone(cell.flagged ? 720 : 420, 0.025);
+    }
+
+    function revealFlood(startR, startC) {
+      const queue = [[startR, startC]];
+      let head = 0;
+      let openedAny = false;
+
+      while (head < queue.length) {
+        const [r, c] = queue[head++];
+        const cell = grid[r][c];
+        if (cell.open || cell.flagged) continue;
+
+        cell.open = true;
+        openedAny = true;
+        renderCell(r, c);
+
+        if (cell.adj === 0 && !cell.mine) {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                if (!grid[nr][nc].open && !grid[nr][nc].flagged) {
+                  queue.push([nr, nc]);
+                }
+              }
+            }
+          }
+        }
+      }
+      return openedAny;
+    }
+
+    function triggerLoss(boomR, boomC) {
+      gameOver = true;
+      stopTimer();
+      grid[boomR][boomC].boom = true;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          renderCell(r, c);
+        }
+      }
+      updateStatusBanner();
+      playTone(140, 0.22, 'sawtooth', 0.08);
+    }
+
+    function checkVictory() {
+      let safeTotal = rows * cols - totalMines;
+      let safeOpened = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!grid[r][c].mine && grid[r][c].open) safeOpened++;
+        }
+      }
+      if (safeOpened >= safeTotal) {
+        gameWon = true;
+        stopTimer();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (grid[r][c].mine && !grid[r][c].flagged) {
+              grid[r][c].flagged = true;
+              renderCell(r, c);
+            }
+          }
+        }
+        saveLeaderboardScore(Math.max(1, elapsedSec));
+        updateHud();
+        updateStatusBanner();
+        playTone(660, 0.08, 'sine', 0.07);
+        setTimeout(() => playTone(880, 0.14, 'sine', 0.07), 80);
+      }
+    }
+
+    function handleDig(r, c) {
+      if (gameOver || gameWon) return;
+      const cell = grid[r][c];
+      if (cell.flagged) return;
+
+      if (firstMove) {
+        firstMove = false;
+        placeMines(r, c);
+        startTimer();
+        updateStatusBanner();
+      }
+
+      if (cell.open && cell.adj > 0) {
+        let adjFlags = 0;
+        const hiddenNeighbors = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+              if (grid[nr][nc].flagged) adjFlags++;
+              else if (!grid[nr][nc].open) hiddenNeighbors.push([nr, nc]);
+            }
+          }
+        }
+        if (adjFlags === cell.adj && hiddenNeighbors.length > 0) {
+          let hitMine = null;
+          hiddenNeighbors.forEach(([nr, nc]) => {
+            if (grid[nr][nc].mine) {
+              hitMine = [nr, nc];
+            } else {
+              revealFlood(nr, nc);
+            }
+          });
+          if (hitMine) {
+            triggerLoss(hitMine[0], hitMine[1]);
+            return;
+          }
+          playTone(580, 0.03);
+          updateHud();
+          checkVictory();
+        }
+        return;
+      }
+
+      if (cell.open) return;
+
+      if (cell.mine) {
+        triggerLoss(r, c);
+        return;
+      }
+
+      revealFlood(r, c);
+      playTone(540, 0.025);
+      updateHud();
+      checkVictory();
+    }
+
+    function updateHud() {
+      let flags = 0;
+      let safeOpened = 0;
+      const safeTotal = Math.max(1, rows * cols - totalMines);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c].flagged) flags++;
+          if (!grid[r][c].mine && grid[r][c].open) safeOpened++;
+        }
+      }
+      document.getElementById('hudMines').textContent = Math.max(0, totalMines - flags);
+      const pct = Math.round((safeOpened / safeTotal) * 100);
+      document.getElementById('hudCleared').textContent = pct + '%';
+    }
+
+    /* ================================
+       5. EVENT DELEGATION (MOUSE + TOUCH LONG-PRESS + PAN SAFETY)
+       ================================ */
+    let touchState = {
+      active: false,
+      r: -1,
+      c: -1,
+      startX: 0,
+      startY: 0,
+      moved: false,
+      longPressed: false,
+      timer: null
+    };
+
+    boardGridEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const cellEl = e.target.closest('.cell');
+      if (!cellEl) return;
+      toggleFlag(parseInt(cellEl.dataset.r, 10), parseInt(cellEl.dataset.c, 10));
+    });
+
+    boardGridEl.addEventListener('pointerdown', (e) => {
+      const cellEl = e.target.closest('.cell');
+      if (!cellEl) return;
+      const r = parseInt(cellEl.dataset.r, 10);
+      const c = parseInt(cellEl.dataset.c, 10);
+
+      if (e.pointerType === 'mouse') {
+        if (e.button === 0) {
+          flagMode ? toggleFlag(r, c) : handleDig(r, c);
+        }
+        return;
+      }
+
+      clearTimeout(touchState.timer);
+      touchState = {
+        active: true,
+        r,
+        c,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        longPressed: false,
+        timer: setTimeout(() => {
+          if (touchState.active && !touchState.moved) {
+            touchState.longPressed = true;
+            if (navigator.vibrate) navigator.vibrate(25);
+            toggleFlag(r, c);
+          }
+        }, 380)
+      };
+    });
+
+    boardGridEl.addEventListener('pointermove', (e) => {
+      if (!touchState.active) return;
+      if (Math.hypot(e.clientX - touchState.startX, e.clientY - touchState.startY) > 10) {
+        touchState.moved = true;
+        clearTimeout(touchState.timer);
+      }
+    }, { passive: true });
+
+    boardGridEl.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' || !touchState.active) return;
+      clearTimeout(touchState.timer);
+      const { r, c, moved, longPressed } = touchState;
+      touchState.active = false;
+      if (!moved && !longPressed) {
+        flagMode ? toggleFlag(r, c) : handleDig(r, c);
+      }
+    });
+
+    boardGridEl.addEventListener('pointercancel', () => {
+      clearTimeout(touchState.timer);
+      touchState.active = false;
+    });
+
+    /* ================================
+       6. PRESET SWITCHER & CUSTOM GRID
+       ================================ */
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentPreset = btn.dataset.preset;
+        const customPanel = document.getElementById('customPanel');
+
+        if (currentPreset === 'custom') {
+          customPanel.classList.add('open');
+          applyCustomGrid();
+        } else {
+          customPanel.classList.remove('open');
+          rows = PRESETS[currentPreset].rows;
+          cols = PRESETS[currentPreset].cols;
+          totalMines = PRESETS[currentPreset].mines;
+          initGame();
+        }
+        playTone(520, 0.03);
+      });
+    });
+
+    function applyCustomGrid() {
+      const r = Math.min(30, Math.max(6, parseInt(document.getElementById('custRows').value, 10) || 12));
+      const c = Math.min(36, Math.max(6, parseInt(document.getElementById('custCols').value, 10) || 12));
+      const maxMines = Math.max(1, r * c - 9);
+      const m = Math.min(maxMines, Math.max(1, parseInt(document.getElementById('custMines').value, 10) || 20));
+      document.getElementById('custRows').value = r;
+      document.getElementById('custCols').value = c;
+      document.getElementById('custMines').value = m;
+      rows = r;
+      cols = c;
+      totalMines = m;
+      initGame();
+    }
+
+    document.getElementById('applyCustomBtn').addEventListener('click', () => {
+      applyCustomGrid();
+      playTone(620, 0.03);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      initGame();
+      playTone(460, 0.03);
+    });
+
+    /* ================================
+       7. GLOBAL PHP + LOCAL STORAGE PLANTER LEADERBOARD
+       ================================ */
+    function getBoardSlug() {
+      return `${currentPreset}_${rows}x${cols}_${totalMines}`;
+    }
+
+    function getLocalKey() {
+      return `onlyven_sawit_lb_${getBoardSlug()}`;
+    }
+
+    function drawLeaderboardList(list, isGlobal) {
+      document.getElementById('lbModeTag').textContent =
+        `${currentPreset.toUpperCase()} · ${isGlobal ? 'GLOBAL' : 'LOCAL'}`;
+
+      const bestEl = document.getElementById('hudBest');
+      bestEl.textContent = list.length > 0 ? `${list[0].sec}s` : '—';
+
+      const lbListEl = document.getElementById('lbList');
+      if (list.length === 0) {
+        lbListEl.innerHTML = `<div>${dict[lang]['lb.empty']}</div>`;
+        return;
+      }
+      lbListEl.innerHTML = list.slice(0, 5).map((item, idx) => `
+        <div class="lb-item">
+          <span>#${idx + 1} ${item.name}</span>
+          <strong>${item.sec}s</strong>
+        </div>
+      `).join('');
+    }
+
+    async function renderLeaderboard() {
+      const boardSlug = getBoardSlug();
+      let localList = [];
+      try {
+        localList = JSON.parse(localStorage.getItem(getLocalKey()) || '[]');
+      } catch (e) {}
+
+      const initialList = globalBoards && Array.isArray(globalBoards[boardSlug])
+        ? globalBoards[boardSlug]
+        : localList;
+      drawLeaderboardList(initialList, Boolean(globalBoards));
+
+      try {
+        const res = await fetch(`./scores.php?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.ok && json.boards) {
+            globalBoards = json.boards;
+            const serverList = Array.isArray(globalBoards[boardSlug]) ? globalBoards[boardSlug] : [];
+            if (serverList.length > 0) {
+              localStorage.setItem(getLocalKey(), JSON.stringify(serverList.slice(0, 5)));
+            }
+            drawLeaderboardList(serverList, true);
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function saveLeaderboardScore(sec) {
+      const name = (planterInput.value.trim() || 'Treven').slice(0, 16);
+      const boardSlug = getBoardSlug();
+      const key = getLocalKey();
+
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(key) || '[]');
+      } catch (e) {}
+      list.push({ name, sec, date: new Date().toLocaleDateString('en-GB') });
+      list.sort((a, b) => a.sec - b.sec);
+      list = list.slice(0, 5);
+      localStorage.setItem(key, JSON.stringify(list));
+
+      try {
+        const res = await fetch('./scores.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ board: boardSlug, name, sec })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.ok && json.boards) {
+            globalBoards = json.boards;
+            const serverList = Array.isArray(globalBoards[boardSlug]) ? globalBoards[boardSlug] : [];
+            if (serverList.length > 0) {
+              localStorage.setItem(key, JSON.stringify(serverList.slice(0, 5)));
+            }
+            drawLeaderboardList(serverList, true);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      drawLeaderboardList(list, false);
+    }
+
+    window.addEventListener('resize', () => {
+      boardGridEl.style.gridTemplateColumns = `repeat(${cols}, ${window.innerWidth >= 640 ? 34 : 32}px)`;
+    });
+
+    setLang(lang);
+    initGame();
+  </script>
+</body>
+</html>
