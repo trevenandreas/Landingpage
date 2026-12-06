@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>ONLYVEN // APPS &amp; UTILITIES — Treven</title>
-  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, CourtGW, and Minigame. Work: StockGW, ResiGW, and custom web utilities." />
+  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, PDF GW, CourtGW, and Minigame. Work: StockGW, ResiGW, and custom web utilities." />
   <meta property="og:title" content="ONLYVEN // APPS & UTILITIES" />
   <meta property="og:description" content="Hobby web apps & browser mini-games on the left; paid commercial software & custom utilities on the right." />
   <meta property="og:url" content="https://onlyven.click/" />
@@ -205,7 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       align-items: center;
       justify-content: space-between;
       height: 58px;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand {
@@ -219,10 +219,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       font-weight: 700;
       letter-spacing: 0.05em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .brand-dot {
       width: 8px;
       height: 8px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: var(--hobby);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--hobby) 22%, transparent);
@@ -232,6 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
     .pill-btn {
       display: inline-flex;
@@ -254,10 +258,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     .pill-btn:hover {
       border-color: var(--border-strong);
     }
+    .support-pill {
+      border-color: color-mix(in srgb, var(--hobby) 45%, var(--border));
+      color: var(--hobby);
+    }
     .ig-link {
       display: none;
     }
-    @media (min-width: 640px) {
+    @media (min-width: 680px) {
       .ig-link {
         display: inline-flex;
       }
@@ -288,13 +296,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       color: var(--bg);
     }
 
-    /* Header / Filter Bar */
+    /* Header / Filter & Search Bar */
     .hero {
-      padding: 30px 0 22px;
+      padding: 28px 0 18px;
     }
     @media (min-width: 768px) {
       .hero {
-        padding: 40px 0 26px;
+        padding: 36px 0 22px;
       }
     }
     .hero-row {
@@ -302,7 +310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       flex-direction: column;
       gap: 16px;
     }
-    @media (min-width: 840px) {
+    @media (min-width: 880px) {
       .hero-row {
         flex-direction: row;
         align-items: flex-end;
@@ -329,6 +337,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       font-size: 14px;
       line-height: 1.55;
       color: var(--ink-muted);
+    }
+
+    .controls-cluster {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .controls-cluster {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 220px;
+    }
+    .search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 28px 0 10px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .search-input:focus {
+      border-color: var(--border-strong);
+    }
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear.visible {
+      display: inline-flex;
     }
 
     .filter-tabs {
@@ -369,9 +432,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       color: #FFFFFF;
     }
 
+    /* Simple Vision & Mission Strip */
+    .vm-section {
+      padding: 0 0 18px;
+    }
+    .vm-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 768px) {
+      .vm-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+    }
+    .vm-card {
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .vm-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .vm-text {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    /* Empty Search Notice */
+    .empty-search {
+      display: none;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .empty-search.show {
+      display: flex;
+    }
+
     /* Two-Sided Grid (Left: Hobby, Right: Work) */
     .split-section {
-      padding: 8px 0 40px;
+      padding: 4px 0 40px;
     }
     .split-grid {
       display: grid;
@@ -472,6 +593,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       flex-direction: column;
       gap: 10px;
       transition: border-color 0.15s ease;
+    }
+    .app-card.search-hidden {
+      display: none;
     }
     .hobby-panel .app-card:hover { border-color: color-mix(in srgb, var(--hobby) 55%, var(--border)); }
     .work-panel .app-card:hover { border-color: color-mix(in srgb, var(--work) 55%, var(--border)); }
@@ -631,7 +755,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       font-weight: 700;
       color: var(--hobby);
     }
-    /* Static Visual Mini-Snapshots (Non-playable) */
     .snap-board {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -915,6 +1038,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         </a>
 
         <div class="nav-actions">
+          <a href="support.php" class="pill-btn support-pill" data-i18n="nav.support">SUPPORT</a>
+
           <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" class="pill-btn ig-link">
             @trvn___ ↗
           </a>
@@ -940,19 +1065,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
             </p>
           </div>
 
-          <div class="filter-tabs" role="tablist">
-            <button type="button" class="filter-tab active" data-view="all" data-i18n="filter.all">ALL (BOTH)</button>
-            <button type="button" class="filter-tab" data-view="hobby" data-i18n="filter.hobby">HOBBY</button>
-            <button type="button" class="filter-tab" data-view="work" data-i18n="filter.work">WORK</button>
+          <div class="controls-cluster">
+            <div class="search-box">
+              <input
+                type="search"
+                class="search-input"
+                id="searchInput"
+                placeholder="Search apps, PDF, POS..."
+                aria-label="Search apps and utilities"
+              />
+              <button type="button" class="search-clear" id="searchClear" aria-label="Clear search">×</button>
+            </div>
+
+            <div class="filter-tabs" role="tablist">
+              <button type="button" class="filter-tab active" data-view="all" data-i18n="filter.all">ALL (BOTH)</button>
+              <button type="button" class="filter-tab" data-view="hobby" data-i18n="filter.hobby">HOBBY</button>
+              <button type="button" class="filter-tab" data-view="work" data-i18n="filter.work">WORK</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Simple Vision & Mission -->
+      <section class="vm-section" aria-label="Vision and Mission">
+        <div class="wrap">
+          <div class="vm-grid">
+            <div class="vm-card">
+              <span class="vm-label" data-i18n="vm.visionLabel">VISION</span>
+              <p class="vm-text" data-i18n="vm.visionText">
+                Build simple, fast, and practical browser tools that solve everyday problems without bloat.
+              </p>
+            </div>
+            <div class="vm-card">
+              <span class="vm-label" data-i18n="vm.missionLabel">MISSION</span>
+              <p class="vm-text" data-i18n="vm.missionText">
+                Keep personal apps and mini-games free to use, while offering affordable, reliable software for small businesses.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="split-section">
         <div class="wrap">
+          <div class="empty-search" id="emptySearch">
+            <span data-i18n="search.empty">No apps matched your search.</span>
+            <button type="button" class="mini-btn" id="emptyResetBtn" data-i18n="search.clear">Clear Search</button>
+          </div>
+
           <div class="split-grid" id="splitGrid">
             <!-- =========================================
-                 LEFT SIDE: HOBBY (Pup, CourtGW, Minigame)
+                 LEFT SIDE: HOBBY (Pup, PDF GW, CourtGW, Minigame)
                  ========================================= -->
             <div class="col-panel hobby-panel" id="colHobby">
               <div class="col-head">
@@ -966,7 +1129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
 
               <div class="cards">
                 <!-- 1. Pup -->
-                <article class="app-card">
+                <article class="app-card" data-search="pup health habit tracking daily log dietary chat trophy pwa free">
                   <div class="card-top">
                     <h3 class="card-name">Pup</h3>
                     <span class="card-tag">FREE PWA</span>
@@ -974,7 +1137,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <p class="card-desc" data-i18n="pup.desc">
                     Daily health &amp; habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.
                   </p>
-                  <!-- Interactive Preview: Pup Quick Log & Streak Tester -->
                   <div class="tester-box">
                     <div class="tester-bar">
                       <span>INTERACTIVE PREVIEW // QUICK LOG</span>
@@ -994,8 +1156,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 2. CourtGW -->
-                <article class="app-card">
+                <!-- 2. PDF GW -->
+                <article class="app-card" data-search="pdf gw pdfgw crop sign signature edit document client side offline privacy browser tool free">
+                  <div class="card-top">
+                    <h3 class="card-name">PDF GW</h3>
+                    <span class="card-tag">FREE WEB TOOL</span>
+                  </div>
+                  <p class="card-desc" data-i18n="pdfgw.desc">
+                    Client-side PDF cropper (auto &amp; manual), e-signature pad, and quick document editor. Runs 100% in your browser—files never touch a server.
+                  </p>
+                  <div class="tester-box">
+                    <div class="tester-bar">
+                      <span>INTERACTIVE PREVIEW // CLIENT-SIDE</span>
+                      <span>0 KB UPLOADED</span>
+                    </div>
+                    <div class="tester-row" style="justify-content:flex-start;">
+                      <button type="button" class="mini-btn hobby-accent" data-pdfmode="crop" id="pdfCropBtn">Auto / Manual Crop</button>
+                      <button type="button" class="mini-btn" data-pdfmode="sign" id="pdfSignBtn">E-Signature</button>
+                      <button type="button" class="mini-btn" data-pdfmode="privacy" id="pdfPrivacyBtn">100% Local</button>
+                    </div>
+                    <div class="gear-explain" id="pdfExplain">
+                      <strong>Crop Mode:</strong> Trim shipping labels or A4 margins automatically or drag custom crop boxes per page.
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">REACT · VITE · CLIENT-SIDE PDF</span>
+                    <a href="https://pdfgw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-hobby" data-i18n="cta.openApp">Open App ↗</a>
+                  </div>
+                </article>
+
+                <!-- 3. CourtGW -->
+                <article class="app-card" data-search="courtgw badminton match point counter 2v2 rotation racket 3u 4u head heavy all rounder free">
                   <div class="card-top">
                     <h3 class="card-name">CourtGW</h3>
                     <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
@@ -1003,7 +1194,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <p class="card-desc" data-i18n="courtgw.desc">
                     Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) &amp; head-balance guide.
                   </p>
-                  <!-- Interactive Preview: CourtGW Live Score, 2v2 Rotation & Beginner Racket Spec Tester -->
                   <div class="tester-box">
                     <div class="tester-bar">
                       <span>INTERACTIVE TESTER // COURT 01</span>
@@ -1033,8 +1223,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 3. Minigame (Non-Interactive Visual Showcase) -->
-                <article class="app-card">
+                <!-- 4. Minigame -->
+                <article class="app-card" data-search="minigame arcade sawit sweeper minesweeper ballistic range shooting lmg stress puzzle game free">
                   <div class="card-top">
                     <h3 class="card-name">Minigame</h3>
                     <span class="card-tag">PLAY IN BROWSER</span>
@@ -1050,7 +1240,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                     </div>
 
                     <div class="showcase-list">
-                      <!-- Game 1: Sawit Sweeper -->
                       <div class="showcase-item">
                         <div class="showcase-head">
                           <span class="showcase-name">01. Sawit Sweeper</span>
@@ -1071,7 +1260,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                         </p>
                       </div>
 
-                      <!-- Game 2: Ballistic Range -->
                       <div class="showcase-item">
                         <div class="showcase-head">
                           <span class="showcase-name">02. Ballistic Range</span>
@@ -1114,7 +1302,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
 
               <div class="cards">
                 <!-- 1. StockGW -->
-                <article class="app-card">
+                <article class="app-card" data-search="stockgw pos inventory hpp margin calculator recipe stock opname expiration retail f&b coffee paid">
                   <div class="card-top">
                     <h3 class="card-name">StockGW</h3>
                     <span class="card-tag">PAID APP · F&amp;B / RETAIL</span>
@@ -1122,7 +1310,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <p class="card-desc" data-i18n="stockgw.desc">
                     Inventory, POS, and HPP cost/margin calculator with recipe auto-deduction (g/kg &amp; ml/L), expiration date tracking, stock opname, offline sync, and monthly P&amp;L reports.
                   </p>
-                  <!-- Interactive Preview: Recipe Auto-Deduction & Margin Tester -->
                   <div class="tester-box">
                     <div class="tester-bar">
                       <span>INTERACTIVE TESTER // RECIPE + HPP</span>
@@ -1143,7 +1330,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                 </article>
 
                 <!-- 2. ResiGW -->
-                <article class="app-card">
+                <article class="app-card" data-search="resigw packing return unboxing video recorder barcode gesture google drive ecommerce paid">
                   <div class="card-top">
                     <h3 class="card-name">ResiGW</h3>
                     <span class="card-tag">PAID SAAS · TOKEN PLANS</span>
@@ -1151,7 +1338,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <p class="card-desc" data-i18n="resigw.desc">
                     Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with offline queuing and Google Drive storage.
                   </p>
-                  <!-- Interactive Preview: Barcode Scan -> REC -> Thumbs-Up Stop -->
                   <div class="tester-box">
                     <div class="tester-bar">
                       <span>INTERACTIVE TESTER // PACKING FLOW</span>
@@ -1172,7 +1358,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                 </article>
 
                 <!-- 3. Custom App / Utility -->
-                <article class="app-card">
+                <article class="app-card" data-search="custom app utility pos stock barcode qr pwa google drive business paid">
                   <div class="card-top">
                     <h3 class="card-name" data-i18n="custom.title">Custom App / Utility</h3>
                     <span class="card-tag">BUILT TO SPEC</span>
@@ -1180,7 +1366,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <p class="card-desc" data-i18n="custom.desc">
                     Need a lightweight POS, stock tracker, barcode workflow, or internal browser tool tailored to your business? Toggle your modules below to draft a spec.
                   </p>
-                  <!-- Interactive Preview: Custom Stack & Feature Builder -->
                   <div class="tester-box">
                     <div class="tester-bar">
                       <span>INTERACTIVE BUILDER // SELECT MODULES</span>
@@ -1235,7 +1420,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         </div>
       </section>
 
-      <!-- Walking Pixel Duck Pet Lane -->
+      <!-- Walking Pixel Duck Pet Patrol Lane -->
       <div class="duck-lane" id="duckLane" aria-hidden="true">
         <div class="duck-pet" id="duckPet" title="Quack">
           <div class="duck-bubble" id="duckBubble">QUACK!</div>
@@ -1257,6 +1442,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       <div class="wrap footer-inner">
         <div>ONLYVEN // APPS &amp; UTILITIES — TREVEN</div>
         <div class="footer-links">
+          <a href="support.php" data-i18n="footer.support">SUPPORT</a>
           <a href="minigame/">MINIGAME ⌖</a>
           <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer">INSTAGRAM: @trvn___ ↗</a>
           <a href="https://github.com/trevenandreas" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
@@ -1264,7 +1450,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       </div>
     </footer>
   </div>
-
   <script>
     (function () {
       /* =========================================
@@ -1426,18 +1611,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
 
       const dict = {
         en: {
+          'nav.support': 'SUPPORT',
           'hero.eyebrow': 'TREVEN // WORKBENCH',
           'hero.title': 'Hobby & Work',
           'hero.sub': 'Free web apps and browser mini-games on the left; paid commercial software and custom utilities on the right.',
           'filter.all': 'ALL (BOTH)',
           'filter.hobby': 'HOBBY',
           'filter.work': 'WORK',
+          'vm.visionLabel': 'VISION',
+          'vm.visionText': 'Build simple, fast, and practical browser tools that solve everyday problems without bloat.',
+          'vm.missionLabel': 'MISSION',
+          'vm.missionText': 'Keep personal apps and mini-games free to use, while offering affordable, reliable software for small businesses.',
+          'search.empty': 'No apps matched your search.',
+          'search.clear': 'Clear Search',
           'hobby.kicker': '01 // HOBBY',
           'hobby.title': 'Free Apps & Web',
           'hobby.desc': 'Personal web apps and browser mini-games.',
           'hobby.badge': 'FREE',
           'tag.comingSoon': 'COMING SOON',
           'pup.desc': 'Daily health & habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.',
+          'pdfgw.desc': 'Client-side PDF cropper (auto & manual), e-signature pad, and quick document editor. Runs 100% in your browser—files never touch a server.',
           'courtgw.desc': 'Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) & head-balance guide.',
           'minigame.desc': 'Browser arcade hub featuring two original mini-games with sound effects and live leaderboards.',
           'mg.showcaseLabel': 'GAME SHOWCASE // /MINIGAME',
@@ -1460,21 +1653,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'contact.sub': 'Choose Hobby or Work, enter your Instagram handle or email, and leave a message. Or DM @trvn___.',
           'opt.hobby': 'HOBBY',
           'opt.work': 'WORK',
-          'contact.send': 'Send →'
+          'contact.send': 'Send →',
+          'footer.support': 'SUPPORT'
         },
         id: {
+          'nav.support': 'DUKUNG',
           'hero.eyebrow': 'TREVEN // WORKBENCH',
           'hero.title': 'Hobby & Work',
           'hero.sub': 'Aplikasi web dan mini-game browser gratis di sisi kiri; software komersial berbayar dan utilitas kustom di sisi kanan.',
           'filter.all': 'SEMUA (KEDUANYA)',
           'filter.hobby': 'HOBBY',
           'filter.work': 'WORK',
+          'vm.visionLabel': 'VISI',
+          'vm.visionText': 'Membuat alat browser yang simpel, cepat, dan praktis untuk menyelesaikan masalah harian tanpa fitur berlebihan.',
+          'vm.missionLabel': 'MISI',
+          'vm.missionText': 'Menjaga aplikasi personal dan mini-game tetap gratis digunakan, sambil menyediakan software terjangkau dan andal untuk UMKM.',
+          'search.empty': 'Tidak ada aplikasi yang cocok dengan pencarian Anda.',
+          'search.clear': 'Hapus Pencarian',
           'hobby.kicker': '01 // HOBBY',
           'hobby.title': 'Aplikasi & Web Gratis',
           'hobby.desc': 'Aplikasi web personal dan mini-game browser.',
           'hobby.badge': 'GRATIS',
           'tag.comingSoon': 'SEGERA HADIR',
           'pup.desc': 'PWA pelacakan kesehatan harian dengan rekomendasi pola makan, global chat, pesan langsung, pengikut, dan Trophy Room.',
+          'pdfgw.desc': 'Pemotong PDF client-side (otomatis & manual), tanda tangan digital, dan editor dokumen cepat. Berjalan 100% di browser—file tidak pernah diunggah ke server.',
           'courtgw.desc': 'Penghitung skor badminton, pembagi rotasi 2v2 multi-lapangan seimbang (3–6 lapangan), dan panduan berat raket (3U/4U) serta titik berat kepala.',
           'minigame.desc': 'Hub game browser berisi dua mini-game orisinal lengkap dengan efek suara dan papan peringkat.',
           'mg.showcaseLabel': 'ETALASE GAME // /MINIGAME',
@@ -1497,7 +1699,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'contact.sub': 'Pilih Hobby atau Work, tulis Instagram atau email Anda, lalu kirim pesan. Atau DM ke @trvn___.',
           'opt.hobby': 'HOBBY',
           'opt.work': 'WORK',
-          'contact.send': 'Kirim →'
+          'contact.send': 'Kirim →',
+          'footer.support': 'DUKUNG'
         }
       };
 
@@ -1512,13 +1715,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         }
       };
 
+      const pdfCopy = {
+        en: {
+          crop: '<strong>Crop Mode:</strong> Trim shipping labels or A4 margins automatically or drag custom crop boxes per page.',
+          sign: '<strong>E-Signature:</strong> Draw or upload a signature, place it on any PDF page, and export immediately.',
+          privacy: '<strong>100% Local:</strong> All rendering and edits happen inside browser memory—zero server uploads.'
+        },
+        id: {
+          crop: '<strong>Mode Potong:</strong> Potong resi pengiriman atau margin A4 secara otomatis maupun manual per halaman.',
+          sign: '<strong>Tanda Tangan:</strong> Gambar atau unggah tanda tangan, tempel di halaman PDF mana pun, lalu ekspor langsung.',
+          privacy: '<strong>100% Lokal:</strong> Semua pemrosesan berjalan di memori browser—tanpa unggah file ke server.'
+        }
+      };
+
       let lang = 'en';
       let currentGearTab = 'weight';
+      let currentPdfTab = 'crop';
 
       function renderGearExplain() {
         const el = document.getElementById('gearExplain');
         if (el) el.innerHTML = gearCopy[lang][currentGearTab];
       }
+
+      function renderPdfExplain() {
+        const el = document.getElementById('pdfExplain');
+        if (el) el.innerHTML = pdfCopy[lang][currentPdfTab];
+      }
+
+      const searchInput = document.getElementById('searchInput');
+      const searchClear = document.getElementById('searchClear');
+      const emptySearch = document.getElementById('emptySearch');
+      const emptyResetBtn = document.getElementById('emptyResetBtn');
 
       document.querySelectorAll('.lang-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1529,38 +1756,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
             const key = el.getAttribute('data-i18n');
             if (dict[lang][key]) el.textContent = dict[lang][key];
           });
+          searchInput.placeholder = lang === 'en' ? 'Search apps, PDF, POS...' : 'Cari aplikasi, PDF, POS...';
           renderGearExplain();
+          renderPdfExplain();
         });
       });
 
       /* =========================================
-         3. VIEW FILTER (ALL / HOBBY / WORK)
+         3. VIEW FILTER + LIVE SEARCH
          ========================================= */
       const splitGrid = document.getElementById('splitGrid');
       const colHobby = document.getElementById('colHobby');
       const colWork = document.getElementById('colWork');
+      let activeView = 'all';
+
+      function applyFilters() {
+        const q = searchInput.value.trim().toLowerCase();
+        searchClear.classList.toggle('visible', q.length > 0);
+
+        const filterColumn = (colEl) => {
+          let visibleCount = 0;
+          colEl.querySelectorAll('.app-card').forEach(card => {
+            const hay = ((card.dataset.search || '') + ' ' + card.textContent).toLowerCase();
+            const match = !q || hay.includes(q);
+            card.classList.toggle('search-hidden', !match);
+            if (match) visibleCount++;
+          });
+          return visibleCount;
+        };
+
+        const hobbyMatches = filterColumn(colHobby);
+        const workMatches = filterColumn(colWork);
+
+        const showHobby = (activeView === 'all' || activeView === 'hobby') && (!q || hobbyMatches > 0);
+        const showWork = (activeView === 'all' || activeView === 'work') && (!q || workMatches > 0);
+
+        colHobby.classList.toggle('hidden', !showHobby);
+        colWork.classList.toggle('hidden', !showWork);
+        splitGrid.classList.toggle('single', (showHobby && !showWork) || (!showHobby && showWork));
+
+        const totalVisible = (showHobby ? hobbyMatches : 0) + (showWork ? workMatches : 0);
+        emptySearch.classList.toggle('show', q.length > 0 && totalVisible === 0);
+      }
 
       document.querySelectorAll('.filter-tab').forEach(tab => {
         tab.addEventListener('click', () => {
-          const view = tab.dataset.view;
+          activeView = tab.dataset.view;
           document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
           tab.classList.add('active');
-
-          if (view === 'all') {
-            colHobby.classList.remove('hidden');
-            colWork.classList.remove('hidden');
-            splitGrid.classList.remove('single');
-          } else if (view === 'hobby') {
-            colHobby.classList.remove('hidden');
-            colWork.classList.add('hidden');
-            splitGrid.classList.add('single');
-          } else {
-            colHobby.classList.add('hidden');
-            colWork.classList.remove('hidden');
-            splitGrid.classList.add('single');
-          }
+          applyFilters();
         });
       });
+
+      searchInput.addEventListener('input', applyFilters);
+      const clearSearch = () => {
+        searchInput.value = '';
+        applyFilters();
+        searchInput.focus();
+      };
+      searchClear.addEventListener('click', clearSearch);
+      emptyResetBtn.addEventListener('click', clearSearch);
 
       /* =========================================
          4. CARD MINI-TESTERS
@@ -1578,7 +1833,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('pupReadout').textContent = `Status: Ready to log today`;
       });
 
-      // 4B. CourtGW Tester (Score + 2v2 Shuffler + 3U/4U & Head-Heavy/All-Rounder Guide)
+      // 4B. PDF GW Tester
+      const pdfBtns = [
+        document.getElementById('pdfCropBtn'),
+        document.getElementById('pdfSignBtn'),
+        document.getElementById('pdfPrivacyBtn')
+      ];
+      pdfBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPdfTab = btn.dataset.pdfmode;
+          pdfBtns.forEach(b => b.classList.toggle('hobby-accent', b === btn));
+          renderPdfExplain();
+        });
+      });
+
+      // 4C. CourtGW Tester
       let scoreA = 14, scoreB = 12;
       const players = ['Treven', 'Alvin', 'Raka', 'Kevin', 'Dimas', 'Bima'];
       document.getElementById('courtPtBtn').addEventListener('click', () => {
@@ -1601,7 +1870,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       gearWeightBtn.addEventListener('click', () => setGearTab('weight'));
       gearBalanceBtn.addEventListener('click', () => setGearTab('balance'));
 
-      // 4C. StockGW Tester
+      // 4D. StockGW Tester
       let beans = 1000, milk = 1000;
       document.getElementById('stockSellBtn').addEventListener('click', () => {
         if (beans >= 18 && milk >= 150) {
@@ -1618,7 +1887,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('stockLevel').textContent = `Beans: 1,000g · Milk: 1,000ml`;
       });
 
-      // 4D. ResiGW Tester
+      // 4E. ResiGW Tester
       let resiTimer = null;
       let resiSec = 0;
       document.getElementById('resiScanBtn').addEventListener('click', () => {
@@ -1640,7 +1909,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('resiLog').textContent = `Clip (${resiSec}s) synced to Google Drive`;
       });
 
-      // 4E. Custom App / Utility Builder
+      // 4F. Custom App / Utility Builder
       const customChips = document.getElementById('customChips');
       const customCount = document.getElementById('customCount');
       function updateCustomCount() {

@@ -1,7 +1,6 @@
 # Live visitor messages and leaderboard scores generated on Rumahweb
 messages.json
-minigame/scores_sawit.json
-minigame/scores_range.json
+minigame/minigame_scores.json
 
 # OS and editor files
 .DS_Store
