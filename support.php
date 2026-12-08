@@ -554,7 +554,6 @@ $qrImageSrc = $hasCustomUrl
           <a href="./" data-i18n="footer.home">HOME</a>
           <a href="minigame/">MINIGAME ⌖</a>
           <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer">INSTAGRAM: @trvn___ ↗</a>
-          <a href="https://github.com/trevenandreas" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
         </div>
       </div>
     </footer>

@@ -1445,7 +1445,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           <a href="support.php" data-i18n="footer.support">SUPPORT</a>
           <a href="minigame/">MINIGAME ⌖</a>
           <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer">INSTAGRAM: @trvn___ ↗</a>
-          <a href="https://github.com/trevenandreas" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
         </div>
       </div>
     </footer>
