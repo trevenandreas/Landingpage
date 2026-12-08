@@ -5,10 +5,11 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
     // Reject oversized payloads
     $contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
@@ -98,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>ONLYVEN // APPS &amp; UTILITIES — Treven</title>
-  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, PDF GW, CourtGW, and Minigame. Work: StockGW, ResiGW, and custom web utilities." />
+  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, PDF-GW, LariGW, CourtGW, GateGW, and Minigame. Work: StockGW, ResiGW, and custom web utilities." />
   <meta property="og:title" content="ONLYVEN // APPS & UTILITIES" />
   <meta property="og:description" content="Hobby web apps & browser mini-games on the left; paid commercial software & custom utilities on the right." />
   <meta property="og:url" content="https://onlyven.click/" />
@@ -502,16 +503,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     }
     @media (min-width: 920px) {
       .split-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 24px;
       }
       .split-grid.single {
-        grid-template-columns: 1fr;
-        max-width: 740px;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
     .col-panel {
+      min-width: 0;
       background: var(--surface);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -520,7 +521,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     @media (min-width: 768px) {
       .col-panel {
@@ -536,7 +537,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
     .col-kicker {
@@ -578,21 +579,133 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       color: var(--work);
     }
 
-    /* App Cards */
+    /* Quick-Jump App Pills & Horizontal Swipe Controls */
+    .rail-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .jump-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 2px 0;
+    }
+    .jump-pills::-webkit-scrollbar {
+      display: none;
+    }
+    .jump-pill {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .jump-pill:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .jump-pill.search-hidden {
+      display: none;
+    }
+    .hobby-panel .jump-pill.active {
+      background: var(--hobby);
+      border-color: var(--hobby);
+      color: #FFFFFF;
+    }
+    .work-panel .jump-pill.active {
+      background: var(--work);
+      border-color: var(--work);
+      color: #FFFFFF;
+    }
+
+    .rail-arrows {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .rail-nav-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rail-nav-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* Horizontal Touch-Swipe App Rail */
     .cards {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
+    .cards::-webkit-scrollbar {
+      height: 5px;
+    }
+    .cards::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .cards::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
     .app-card {
+      flex: 0 0 88%;
+      min-width: 0;
+      scroll-snap-align: start;
       background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 15px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       gap: 10px;
       transition: border-color 0.15s ease;
+    }
+    @media (min-width: 560px) {
+      .app-card {
+        flex: 0 0 84%;
+      }
+    }
+    @media (min-width: 820px) {
+      .split-grid.single .app-card {
+        flex: 0 0 calc(50% - 6px);
+      }
+    }
+    .cards.one-visible .app-card:not(.search-hidden) {
+      flex: 0 0 100%;
     }
     .app-card.search-hidden {
       display: none;
@@ -600,6 +713,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     .hobby-panel .app-card:hover { border-color: color-mix(in srgb, var(--hobby) 55%, var(--border)); }
     .work-panel .app-card:hover { border-color: color-mix(in srgb, var(--work) 55%, var(--border)); }
 
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .card-top {
       display: flex;
       align-items: center;
@@ -826,7 +944,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 6px;
+      padding-top: 8px;
       border-top: 1px dashed var(--border);
     }
     .card-stack {
@@ -844,6 +962,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       font-size: 11px;
       font-weight: 700;
       text-decoration: none;
+      white-space: nowrap;
     }
     .cta-hobby {
       background: var(--hobby);
@@ -1115,7 +1234,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
 
           <div class="split-grid" id="splitGrid">
             <!-- =========================================
-                 LEFT SIDE: HOBBY (Pup, PDF GW, CourtGW, Minigame)
+                 LEFT SIDE: HOBBY (Pup, PDF-GW, LariGW, CourtGW, GateGW, Minigame)
                  ========================================= -->
             <div class="col-panel hobby-panel" id="colHobby">
               <div class="col-head">
@@ -1127,26 +1246,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                 <span class="col-badge badge-hobby" data-i18n="hobby.badge">FREE</span>
               </div>
 
-              <div class="cards">
+              <div class="rail-controls" data-rail="hobby">
+                <div class="jump-pills">
+                  <button type="button" class="jump-pill active" data-target="card-pup">Pup</button>
+                  <button type="button" class="jump-pill" data-target="card-pdfgw">PDF-GW</button>
+                  <button type="button" class="jump-pill" data-target="card-larigw">LariGW</button>
+                  <button type="button" class="jump-pill" data-target="card-courtgw">CourtGW</button>
+                  <button type="button" class="jump-pill" data-target="card-gategw">GateGW</button>
+                  <button type="button" class="jump-pill" data-target="card-minigame">Minigame</button>
+                </div>
+                <div class="rail-arrows">
+                  <button type="button" class="rail-nav-btn" data-rail-target="hobbyCards" data-dir="-1" aria-label="Previous Hobby App">‹</button>
+                  <button type="button" class="rail-nav-btn" data-rail-target="hobbyCards" data-dir="1" aria-label="Next Hobby App">›</button>
+                </div>
+              </div>
+
+              <div class="cards" id="hobbyCards">
                 <!-- 1. Pup -->
-                <article class="app-card" data-search="pup health habit tracking daily log dietary chat trophy pwa free">
-                  <div class="card-top">
-                    <h3 class="card-name">Pup</h3>
-                    <span class="card-tag">FREE PWA</span>
-                  </div>
-                  <p class="card-desc" data-i18n="pup.desc">
-                    Daily health &amp; habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.
-                  </p>
-                  <div class="tester-box">
-                    <div class="tester-bar">
-                      <span>INTERACTIVE PREVIEW // QUICK LOG</span>
-                      <span id="pupStreak">STREAK: 6 DAYS</span>
+                <article class="app-card" id="card-pup" data-search="pup health habit tracking daily log dietary chat trophy pwa free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">Pup</h3>
+                      <span class="card-tag">FREE PWA</span>
                     </div>
-                    <div class="tester-row">
-                      <span class="tester-readout" id="pupReadout">Status: Ready to log today</span>
-                      <div style="display:flex; gap:6px;">
-                        <button type="button" class="mini-btn hobby-accent" id="pupLogBtn">+ Log Entry</button>
-                        <button type="button" class="mini-btn" id="pupResetBtn">Reset</button>
+                    <p class="card-desc" data-i18n="pup.desc">
+                      Daily health &amp; habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE PREVIEW // QUICK LOG</span>
+                        <span id="pupStreak">STREAK: 6 DAYS</span>
+                      </div>
+                      <div class="tester-row">
+                        <span class="tester-readout" id="pupReadout">Status: Ready to log today</span>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="mini-btn hobby-accent" id="pupLogBtn">+ Log Entry</button>
+                          <button type="button" class="mini-btn" id="pupResetBtn">Reset</button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1156,27 +1292,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 2. PDF GW -->
-                <article class="app-card" data-search="pdf gw pdfgw crop sign signature edit document client side offline privacy browser tool free">
-                  <div class="card-top">
-                    <h3 class="card-name">PDF GW</h3>
-                    <span class="card-tag">FREE WEB TOOL</span>
-                  </div>
-                  <p class="card-desc" data-i18n="pdfgw.desc">
-                    Client-side PDF cropper (auto &amp; manual), e-signature pad, and quick document editor. Runs 100% in your browser—files never touch a server.
-                  </p>
-                  <div class="tester-box">
-                    <div class="tester-bar">
-                      <span>INTERACTIVE PREVIEW // CLIENT-SIDE</span>
-                      <span>0 KB UPLOADED</span>
+                <!-- 2. PDF-GW -->
+                <article class="app-card" id="card-pdfgw" data-search="pdf gw pdf-gw pdfgw crop sign signature edit document client side offline privacy browser tool free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">PDF-GW</h3>
+                      <span class="card-tag">FREE WEB TOOL</span>
                     </div>
-                    <div class="tester-row" style="justify-content:flex-start;">
-                      <button type="button" class="mini-btn hobby-accent" data-pdfmode="crop" id="pdfCropBtn">Auto / Manual Crop</button>
-                      <button type="button" class="mini-btn" data-pdfmode="sign" id="pdfSignBtn">E-Signature</button>
-                      <button type="button" class="mini-btn" data-pdfmode="privacy" id="pdfPrivacyBtn">100% Local</button>
-                    </div>
-                    <div class="gear-explain" id="pdfExplain">
-                      <strong>Crop Mode:</strong> Trim shipping labels or A4 margins automatically or drag custom crop boxes per page.
+                    <p class="card-desc" data-i18n="pdfgw.desc">
+                      Client-side PDF cropper (auto &amp; manual), e-signature pad, and quick document editor. Runs 100% in your browser—files never touch a server.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE PREVIEW // CLIENT-SIDE</span>
+                        <span>0 KB UPLOADED</span>
+                      </div>
+                      <div class="tester-row" style="justify-content:flex-start;">
+                        <button type="button" class="mini-btn hobby-accent" data-pdfmode="crop" id="pdfCropBtn">Auto / Manual Crop</button>
+                        <button type="button" class="mini-btn" data-pdfmode="sign" id="pdfSignBtn">E-Signature</button>
+                        <button type="button" class="mini-btn" data-pdfmode="privacy" id="pdfPrivacyBtn">100% Local</button>
+                      </div>
+                      <div class="gear-explain" id="pdfExplain">
+                        <strong>Crop Mode:</strong> Trim shipping labels or A4 margins automatically or drag custom crop boxes per page.
+                      </div>
                     </div>
                   </div>
                   <div class="card-foot">
@@ -1185,35 +1323,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 3. CourtGW -->
-                <article class="app-card" data-search="courtgw badminton match point counter 2v2 rotation racket 3u 4u head heavy all rounder free">
-                  <div class="card-top">
-                    <h3 class="card-name">CourtGW</h3>
-                    <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
+                <!-- 3. LariGW -->
+                <article class="app-card" id="card-larigw" data-search="larigw run jog walk route generator map hazard pins group run outdoor free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">LariGW</h3>
+                      <span class="card-tag">FREE WEB APP</span>
+                    </div>
+                    <p class="card-desc" data-i18n="larigw.desc">
+                      Auto-generated &amp; custom-drawn run, jog, and walk routes (1 km to 10 km, 1-way or 2-way), community hazard pins, photo spot tips, and Run Together meetups.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE PREVIEW // ROUTE GEN</span>
+                        <span id="lariModeTag">2-WAY LOOP</span>
+                      </div>
+                      <div class="tester-row">
+                        <span class="tester-readout" id="lariReadout">5 km Route · Hazard-free path</span>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="mini-btn hobby-accent" id="lariDistBtn">Distance ↻</button>
+                          <button type="button" class="mini-btn" id="lariLoopBtn">1-Way / 2-Way</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <p class="card-desc" data-i18n="courtgw.desc">
-                    Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) &amp; head-balance guide.
-                  </p>
-                  <div class="tester-box">
-                    <div class="tester-bar">
-                      <span>INTERACTIVE TESTER // COURT 01</span>
-                      <span id="courtScore">A: 14 — B: 12</span>
-                    </div>
-                    <div class="tester-row">
-                      <span class="tester-readout" id="courtPair">Treven &amp; Alvin vs Raka &amp; Kevin</span>
-                      <div style="display:flex; gap:6px;">
-                        <button type="button" class="mini-btn hobby-accent" id="courtPtBtn">+1 Pt A</button>
-                        <button type="button" class="mini-btn" id="courtShuffleBtn">Shuffle 2v2</button>
-                      </div>
-                    </div>
+                  <div class="card-foot">
+                    <span class="card-stack">MAPS · ROUTING · FIRESTORE · VERCEL</span>
+                    <a href="https://larigw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-hobby" data-i18n="cta.openApp">Open App ↗</a>
+                  </div>
+                </article>
 
-                    <div class="tester-subdivider">
-                      <div class="tester-row" style="justify-content:flex-start;">
-                        <button type="button" class="mini-btn hobby-accent" data-gear="weight" id="gearWeightBtn">3U vs 4U</button>
-                        <button type="button" class="mini-btn" data-gear="balance" id="gearBalanceBtn">Head-Heavy vs All-Rounder</button>
+                <!-- 4. CourtGW -->
+                <article class="app-card" id="card-courtgw" data-search="courtgw badminton match point counter 2v2 rotation racket 3u 4u head heavy all rounder free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">CourtGW</h3>
+                      <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
+                    </div>
+                    <p class="card-desc" data-i18n="courtgw.desc">
+                      Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) &amp; head-balance guide.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE TESTER // COURT 01</span>
+                        <span id="courtScore">A: 14 — B: 12</span>
                       </div>
-                      <div class="gear-explain" id="gearExplain">
-                        <strong>3U (85–89g):</strong> Heavier frame with more smash momentum, slightly slower swing. <strong>4U (80–84g):</strong> Lighter and quicker for fast defense, net play, and doubles rallies.
+                      <div class="tester-row">
+                        <span class="tester-readout" id="courtPair">Treven &amp; Alvin vs Raka &amp; Kevin</span>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="mini-btn hobby-accent" id="courtPtBtn">+1 Pt A</button>
+                          <button type="button" class="mini-btn" id="courtShuffleBtn">Shuffle 2v2</button>
+                        </div>
+                      </div>
+
+                      <div class="tester-subdivider">
+                        <div class="tester-row" style="justify-content:flex-start;">
+                          <button type="button" class="mini-btn hobby-accent" data-gear="weight" id="gearWeightBtn">3U vs 4U</button>
+                          <button type="button" class="mini-btn" data-gear="balance" id="gearBalanceBtn">Head-Heavy vs All-Rounder</button>
+                        </div>
+                        <div class="gear-explain" id="gearExplain">
+                          <strong>3U (85–89g):</strong> Heavier frame with more smash momentum, slightly slower swing. <strong>4U (80–84g):</strong> Lighter and quicker for fast defense, net play, and doubles rallies.
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1223,58 +1393,90 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 4. Minigame -->
-                <article class="app-card" data-search="minigame arcade sawit sweeper minesweeper ballistic range shooting lmg stress puzzle game free">
-                  <div class="card-top">
-                    <h3 class="card-name">Minigame</h3>
-                    <span class="card-tag">PLAY IN BROWSER</span>
-                  </div>
-                  <p class="card-desc" data-i18n="minigame.desc">
-                    Browser arcade hub featuring two original mini-games with sound effects and live leaderboards.
-                  </p>
-
-                  <div class="showcase-box" aria-label="Included Mini-Games Showcase">
-                    <div class="tester-bar">
-                      <span data-i18n="mg.showcaseLabel">GAME SHOWCASE // /MINIGAME</span>
-                      <span>2 GAMES</span>
+                <!-- 5. GateGW -->
+                <article class="app-card" id="card-gategw" data-search="gategw proximity alert arrival check in door claim chat 24h expiry bilingual free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">GateGW</h3>
+                      <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
                     </div>
+                    <p class="card-desc" data-i18n="gategw.desc">
+                      Bilingual proximity check-in &amp; arrival alert app with dual-stage volume control, 24-hour auto-expiring group/direct chat, and door-opening status claims.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE PREVIEW // PROXIMITY</span>
+                        <span id="gateTtlTag">24H AUTO-EXPIRY</span>
+                      </div>
+                      <div class="tester-row">
+                        <span class="tester-readout" id="gateReadout">Stage 1: Approaching (500m)</span>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="mini-btn hobby-accent" id="gateStepBtn">Simulate Arrival</button>
+                          <button type="button" class="mini-btn" id="gateResetBtn">Reset</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <span class="card-stack">PROXIMITY · BILINGUAL · REALTIME</span>
+                    <span class="card-cta cta-soon" data-i18n="cta.comingSoon">Coming Soon</span>
+                  </div>
+                </article>
 
-                    <div class="showcase-list">
-                      <div class="showcase-item">
-                        <div class="showcase-head">
-                          <span class="showcase-name">01. Sawit Sweeper</span>
-                          <span class="showcase-genre">PUZZLE</span>
-                        </div>
-                        <div class="snap-board" aria-hidden="true">
-                          <div class="snap-tile rev">1</div>
-                          <div class="snap-tile flag">🚩</div>
-                          <div class="snap-tile rev">2</div>
-                          <div class="snap-tile"></div>
-                          <div class="snap-tile rev">1</div>
-                          <div class="snap-tile rev">2</div>
-                          <div class="snap-tile flag">🌴</div>
-                          <div class="snap-tile"></div>
-                        </div>
-                        <p class="showcase-caption" data-i18n="mg.game1Sub">
-                          Oil-palm minesweeper with Seedling, Plantation, Estate &amp; Custom grid tiers.
-                        </p>
+                <!-- 6. Minigame -->
+                <article class="app-card" id="card-minigame" data-search="minigame arcade sawit sweeper minesweeper ballistic range shooting lmg stress puzzle game free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">Minigame</h3>
+                      <span class="card-tag">PLAY IN BROWSER</span>
+                    </div>
+                    <p class="card-desc" data-i18n="minigame.desc">
+                      Browser arcade hub featuring two original mini-games with sound effects and live leaderboards.
+                    </p>
+
+                    <div class="showcase-box" aria-label="Included Mini-Games Showcase">
+                      <div class="tester-bar">
+                        <span data-i18n="mg.showcaseLabel">GAME SHOWCASE // /MINIGAME</span>
+                        <span>2 GAMES</span>
                       </div>
 
-                      <div class="showcase-item">
-                        <div class="showcase-head">
-                          <span class="showcase-name">02. Ballistic Range</span>
-                          <span class="showcase-genre">AIM / ARCADE</span>
-                        </div>
-                        <div class="snap-range" aria-hidden="true">
-                          <div>
-                            <div>8-RND · AUTO-RELOAD</div>
-                            <div style="margin-top:3px; color:var(--ink); font-weight:700;">LMG STRESS WALL</div>
+                      <div class="showcase-list">
+                        <div class="showcase-item">
+                          <div class="showcase-head">
+                            <span class="showcase-name">01. Sawit Sweeper</span>
+                            <span class="showcase-genre">PUZZLE</span>
                           </div>
-                          <div class="snap-target"></div>
+                          <div class="snap-board" aria-hidden="true">
+                            <div class="snap-tile rev">1</div>
+                            <div class="snap-tile flag">🚩</div>
+                            <div class="snap-tile rev">2</div>
+                            <div class="snap-tile"></div>
+                            <div class="snap-tile rev">1</div>
+                            <div class="snap-tile rev">2</div>
+                            <div class="snap-tile flag">🌴</div>
+                            <div class="snap-tile"></div>
+                          </div>
+                          <p class="showcase-caption" data-i18n="mg.game1Sub">
+                            Oil-palm minesweeper with Seedling, Plantation, Estate &amp; Custom grid tiers.
+                          </p>
                         </div>
-                        <p class="showcase-caption" data-i18n="mg.game2Sub">
-                          Shooting range with Timed, Precision, Endless &amp; destructible LMG Stress modes.
-                        </p>
+
+                        <div class="showcase-item">
+                          <div class="showcase-head">
+                            <span class="showcase-name">02. Ballistic Range</span>
+                            <span class="showcase-genre">AIM / ARCADE</span>
+                          </div>
+                          <div class="snap-range" aria-hidden="true">
+                            <div>
+                              <div>8-RND · AUTO-RELOAD</div>
+                              <div style="margin-top:3px; color:var(--ink); font-weight:700;">LMG STRESS WALL</div>
+                            </div>
+                            <div class="snap-target"></div>
+                          </div>
+                          <p class="showcase-caption" data-i18n="mg.game2Sub">
+                            Shooting range with Timed, Precision, Endless &amp; destructible LMG Stress modes.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1300,26 +1502,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                 <span class="col-badge badge-work" data-i18n="work.badge">PAID</span>
               </div>
 
-              <div class="cards">
+              <div class="rail-controls" data-rail="work">
+                <div class="jump-pills">
+                  <button type="button" class="jump-pill active" data-target="card-stockgw">StockGW</button>
+                  <button type="button" class="jump-pill" data-target="card-resigw">ResiGW</button>
+                  <button type="button" class="jump-pill" data-target="card-custom" data-i18n="custom.pill">Custom</button>
+                </div>
+                <div class="rail-arrows">
+                  <button type="button" class="rail-nav-btn" data-rail-target="workCards" data-dir="-1" aria-label="Previous Work App">‹</button>
+                  <button type="button" class="rail-nav-btn" data-rail-target="workCards" data-dir="1" aria-label="Next Work App">›</button>
+                </div>
+              </div>
+
+              <div class="cards" id="workCards">
                 <!-- 1. StockGW -->
-                <article class="app-card" data-search="stockgw pos inventory hpp margin calculator recipe stock opname expiration retail f&b coffee paid">
-                  <div class="card-top">
-                    <h3 class="card-name">StockGW</h3>
-                    <span class="card-tag">PAID APP · F&amp;B / RETAIL</span>
-                  </div>
-                  <p class="card-desc" data-i18n="stockgw.desc">
-                    Inventory, POS, and HPP cost/margin calculator with recipe auto-deduction (g/kg &amp; ml/L), expiration date tracking, stock opname, offline sync, and monthly P&amp;L reports.
-                  </p>
-                  <div class="tester-box">
-                    <div class="tester-bar">
-                      <span>INTERACTIVE TESTER // RECIPE + HPP</span>
-                      <span id="stockMargin">HPP Rp 6.800 · MARGIN 62%</span>
+                <article class="app-card" id="card-stockgw" data-search="stockgw pos inventory hpp margin calculator recipe stock opname expiration retail f&b coffee paid">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">StockGW</h3>
+                      <span class="card-tag">PAID APP · F&amp;B / RETAIL</span>
                     </div>
-                    <div class="tester-row">
-                      <span class="tester-readout" id="stockLevel">Beans: 1,000g · Milk: 1,000ml</span>
-                      <div style="display:flex; gap:6px;">
-                        <button type="button" class="mini-btn work-accent" id="stockSellBtn">Sell 1 Cup</button>
-                        <button type="button" class="mini-btn" id="stockRestockBtn">Restock</button>
+                    <p class="card-desc" data-i18n="stockgw.desc">
+                      Inventory, POS, and HPP cost/margin calculator with recipe auto-deduction (g/kg &amp; ml/L), expiration date tracking, stock opname, offline sync, and monthly P&amp;L reports.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE TESTER // RECIPE + HPP</span>
+                        <span id="stockMargin">HPP Rp 6.800 · MARGIN 62%</span>
+                      </div>
+                      <div class="tester-row">
+                        <span class="tester-readout" id="stockLevel">Beans: 1,000g · Milk: 1,000ml</span>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="mini-btn work-accent" id="stockSellBtn">Sell 1 Cup</button>
+                          <button type="button" class="mini-btn" id="stockRestockBtn">Restock</button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1330,24 +1546,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                 </article>
 
                 <!-- 2. ResiGW -->
-                <article class="app-card" data-search="resigw packing return unboxing video recorder barcode gesture google drive ecommerce paid">
-                  <div class="card-top">
-                    <h3 class="card-name">ResiGW</h3>
-                    <span class="card-tag">PAID SAAS · TOKEN PLANS</span>
-                  </div>
-                  <p class="card-desc" data-i18n="resigw.desc">
-                    Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with offline queuing and Google Drive storage.
-                  </p>
-                  <div class="tester-box">
-                    <div class="tester-bar">
-                      <span>INTERACTIVE TESTER // PACKING FLOW</span>
-                      <span id="resiState">IDLE // READY TO SCAN</span>
+                <article class="app-card" id="card-resigw" data-search="resigw packing return unboxing video recorder barcode gesture google drive ecommerce paid">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name">ResiGW</h3>
+                      <span class="card-tag">PAID SAAS · TOKEN PLANS</span>
                     </div>
-                    <div class="tester-row">
-                      <span class="tester-readout" id="resiLog">No active recording</span>
-                      <div style="display:flex; gap:6px;">
-                        <button type="button" class="mini-btn work-accent" id="resiScanBtn">Scan Resi</button>
-                        <button type="button" class="mini-btn" id="resiStopBtn">👍 Stop</button>
+                    <p class="card-desc" data-i18n="resigw.desc">
+                      Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with offline queuing and Google Drive storage.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE TESTER // PACKING FLOW</span>
+                        <span id="resiState">IDLE // READY TO SCAN</span>
+                      </div>
+                      <div class="tester-row">
+                        <span class="tester-readout" id="resiLog">No active recording</span>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="mini-btn work-accent" id="resiScanBtn">Scan Resi</button>
+                          <button type="button" class="mini-btn" id="resiStopBtn">👍 Stop</button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1358,24 +1576,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                 </article>
 
                 <!-- 3. Custom App / Utility -->
-                <article class="app-card" data-search="custom app utility pos stock barcode qr pwa google drive business paid">
-                  <div class="card-top">
-                    <h3 class="card-name" data-i18n="custom.title">Custom App / Utility</h3>
-                    <span class="card-tag">BUILT TO SPEC</span>
-                  </div>
-                  <p class="card-desc" data-i18n="custom.desc">
-                    Need a lightweight POS, stock tracker, barcode workflow, or internal browser tool tailored to your business? Toggle your modules below to draft a spec.
-                  </p>
-                  <div class="tester-box">
-                    <div class="tester-bar">
-                      <span>INTERACTIVE BUILDER // SELECT MODULES</span>
-                      <span id="customCount">2 SELECTED</span>
+                <article class="app-card" id="card-custom" data-search="custom app utility pos stock barcode qr pwa google drive business paid">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <h3 class="card-name" data-i18n="custom.title">Custom App / Utility</h3>
+                      <span class="card-tag">BUILT TO SPEC</span>
                     </div>
-                    <div class="tester-row" id="customChips" style="justify-content:flex-start;">
-                      <button type="button" class="mini-btn chip-on" data-mod="Offline PWA">Offline PWA</button>
-                      <button type="button" class="mini-btn chip-on" data-mod="EN / ID">EN / ID</button>
-                      <button type="button" class="mini-btn" data-mod="Google Drive">Google Drive</button>
-                      <button type="button" class="mini-btn" data-mod="Barcode / QR">Barcode / QR</button>
+                    <p class="card-desc" data-i18n="custom.desc">
+                      Need a lightweight POS, stock tracker, barcode workflow, or internal browser tool tailored to your business? Toggle your modules below to draft a spec.
+                    </p>
+                    <div class="tester-box">
+                      <div class="tester-bar">
+                        <span>INTERACTIVE BUILDER // SELECT MODULES</span>
+                        <span id="customCount">2 SELECTED</span>
+                      </div>
+                      <div class="tester-row" id="customChips" style="justify-content:flex-start;">
+                        <button type="button" class="mini-btn chip-on" data-mod="Offline PWA">Offline PWA</button>
+                        <button type="button" class="mini-btn chip-on" data-mod="EN / ID">EN / ID</button>
+                        <button type="button" class="mini-btn" data-mod="Google Drive">Google Drive</button>
+                        <button type="button" class="mini-btn" data-mod="Barcode / QR">Barcode / QR</button>
+                      </div>
                     </div>
                   </div>
                   <div class="card-foot">
@@ -1630,7 +1850,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'tag.comingSoon': 'COMING SOON',
           'pup.desc': 'Daily health & habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.',
           'pdfgw.desc': 'Client-side PDF cropper (auto & manual), e-signature pad, and quick document editor. Runs 100% in your browser—files never touch a server.',
+          'larigw.desc': 'Auto-generated & custom-drawn run, jog, and walk routes (1 km to 10 km, 1-way or 2-way), community hazard pins, photo spot tips, and Run Together meetups.',
           'courtgw.desc': 'Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) & head-balance guide.',
+          'gategw.desc': 'Bilingual proximity check-in & arrival alert app with dual-stage volume control, 24-hour auto-expiring group/direct chat, and door-opening status claims.',
           'minigame.desc': 'Browser arcade hub featuring two original mini-games with sound effects and live leaderboards.',
           'mg.showcaseLabel': 'GAME SHOWCASE // /MINIGAME',
           'mg.game1Sub': 'Oil-palm minesweeper with Seedling, Plantation, Estate & Custom grid tiers.',
@@ -1639,6 +1861,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'work.title': 'Paid Apps & Utilities',
           'work.desc': 'Commercial software and custom browser tools.',
           'work.badge': 'PAID',
+          'custom.pill': 'Custom',
           'stockgw.desc': 'Inventory, POS, and HPP cost/margin calculator with recipe auto-deduction (g/kg & ml/L), expiration date tracking, stock opname, offline sync, and monthly P&L reports.',
           'resigw.desc': 'Hands-free packing and return-unboxing video recorder triggered by shipping barcode scans and thumbs-up gestures, with offline queuing and Google Drive storage.',
           'custom.title': 'Custom App / Utility',
@@ -1676,7 +1899,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'tag.comingSoon': 'SEGERA HADIR',
           'pup.desc': 'PWA pelacakan kesehatan harian dengan rekomendasi pola makan, global chat, pesan langsung, pengikut, dan Trophy Room.',
           'pdfgw.desc': 'Pemotong PDF client-side (otomatis & manual), tanda tangan digital, dan editor dokumen cepat. Berjalan 100% di browser—file tidak pernah diunggah ke server.',
+          'larigw.desc': 'Pembuat rute lari, joging, dan jalan otomatis maupun gambar bebas (1 km – 10 km, 1-arah atau 2-arah), pin bahaya komunitas, spot foto, dan Run Together.',
           'courtgw.desc': 'Penghitung skor badminton, pembagi rotasi 2v2 multi-lapangan seimbang (3–6 lapangan), dan panduan berat raket (3U/4U) serta titik berat kepala.',
+          'gategw.desc': 'Aplikasi notifikasi kedatangan berbasis jarak dwibahasa dengan volume dua tahap, chat grup/langsung otomatis terhapus 24 jam, dan klaim buka pintu.',
           'minigame.desc': 'Hub game browser berisi dua mini-game orisinal lengkap dengan efek suara dan papan peringkat.',
           'mg.showcaseLabel': 'ETALASE GAME // /MINIGAME',
           'mg.game1Sub': 'Minesweeper sawit dengan tingkat kesulitan Seedling, Plantation, Estate & Custom.',
@@ -1685,6 +1910,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'work.title': 'Aplikasi & Utilitas Berbayar',
           'work.desc': 'Software komersial dan aplikasi browser kustom.',
           'work.badge': 'BERBAYAR',
+          'custom.pill': 'Kustom',
           'stockgw.desc': 'Sistem stok, POS, dan kalkulator HPP/margin dengan potong resep otomatis (g/kg & ml/L), tanggal kedaluwarsa, stok opname, sinkronisasi offline, dan laporan laba rugi.',
           'resigw.desc': 'Perekam video packing dan unboxing retur otomatis lewat scan barcode resi dan gestur jempol, lengkap dengan antrean offline dan Google Drive.',
           'custom.title': 'Custom App / Utility',
@@ -1731,6 +1957,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       let currentGearTab = 'weight';
       let currentPdfTab = 'crop';
 
+      const lariDistances = ['1 km', '2.5 km', '5 km', '10 km'];
+      let lariDistIdx = 2;
+      let lariTwoWay = true;
+
+      let gateStage = 0;
+      const gateStages = {
+        en: [
+          'Stage 1: Approaching (500m)',
+          'Stage 2: At Gate — Door Claimed ✓',
+          'Alert Downgraded · Normal Volume'
+        ],
+        id: [
+          'Tahap 1: Mendekat (500m)',
+          'Tahap 2: Di Gerbang — Pintu Diklaim ✓',
+          'Alarm Turun · Volume Normal'
+        ]
+      };
+
       function renderGearExplain() {
         const el = document.getElementById('gearExplain');
         if (el) el.innerHTML = gearCopy[lang][currentGearTab];
@@ -1739,6 +1983,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       function renderPdfExplain() {
         const el = document.getElementById('pdfExplain');
         if (el) el.innerHTML = pdfCopy[lang][currentPdfTab];
+      }
+
+      function renderLariPreview() {
+        const tagEl = document.getElementById('lariModeTag');
+        const readEl = document.getElementById('lariReadout');
+        const dist = lariDistances[lariDistIdx];
+        if (tagEl) {
+          tagEl.textContent = lariTwoWay
+            ? (lang === 'en' ? '2-WAY LOOP' : 'RUTE 2-ARAH')
+            : (lang === 'en' ? '1-WAY ROUTE' : 'RUTE 1-ARAH');
+        }
+        if (readEl) {
+          readEl.textContent = lang === 'en'
+            ? `${dist} Route · Hazard-free path`
+            : `Rute ${dist} · Jalur aman`;
+        }
+      }
+
+      function renderGatePreview() {
+        const readEl = document.getElementById('gateReadout');
+        if (readEl) {
+          readEl.textContent = gateStages[lang][gateStage];
+        }
       }
 
       const searchInput = document.getElementById('searchInput');
@@ -1758,11 +2025,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           searchInput.placeholder = lang === 'en' ? 'Search apps, PDF, POS...' : 'Cari aplikasi, PDF, POS...';
           renderGearExplain();
           renderPdfExplain();
+          renderLariPreview();
+          renderGatePreview();
         });
       });
 
       /* =========================================
-         3. VIEW FILTER + LIVE SEARCH
+         3. HORIZONTAL SWIPE RAIL + JUMP PILLS
+         ========================================= */
+      function setActivePillForPanel(colEl, targetId) {
+        const pillsWrap = colEl.querySelector('.jump-pills');
+        if (!pillsWrap) return;
+        let activePill = null;
+        pillsWrap.querySelectorAll('.jump-pill').forEach(pill => {
+          const isMatch = pill.dataset.target === targetId;
+          pill.classList.toggle('active', isMatch);
+          if (isMatch) activePill = pill;
+        });
+        if (activePill) {
+          const leftTarget = Math.max(0, activePill.offsetLeft - pillsWrap.offsetLeft - 12);
+          pillsWrap.scrollTo({ left: leftTarget, behavior: 'smooth' });
+        }
+      }
+
+      function scrollToCard(colEl, cardEl, smooth = true) {
+        const rail = colEl.querySelector('.cards');
+        if (!rail || !cardEl) return;
+        const leftPos = Math.max(0, cardEl.offsetLeft - rail.offsetLeft);
+        rail.scrollTo({ left: leftPos, behavior: smooth ? 'smooth' : 'auto' });
+        setActivePillForPanel(colEl, cardEl.id);
+      }
+
+      document.querySelectorAll('.col-panel').forEach(colEl => {
+        const rail = colEl.querySelector('.cards');
+        const pillsWrap = colEl.querySelector('.jump-pills');
+        if (!rail || !pillsWrap) return;
+
+        pillsWrap.querySelectorAll('.jump-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            const cardEl = document.getElementById(pill.dataset.target);
+            if (cardEl && !cardEl.classList.contains('search-hidden')) {
+              scrollToCard(colEl, cardEl, true);
+            }
+          });
+        });
+
+        let scrollTicking = false;
+        rail.addEventListener('scroll', () => {
+          if (scrollTicking) return;
+          scrollTicking = true;
+          requestAnimationFrame(() => {
+            scrollTicking = false;
+            const visibleCards = Array.from(rail.querySelectorAll('.app-card:not(.search-hidden)'));
+            if (!visibleCards.length) return;
+            const currentLeft = rail.scrollLeft + rail.offsetLeft;
+            let closest = visibleCards[0];
+            let minDelta = Math.abs(closest.offsetLeft - currentLeft);
+            for (let i = 1; i < visibleCards.length; i++) {
+              const delta = Math.abs(visibleCards[i].offsetLeft - currentLeft);
+              if (delta < minDelta) {
+                minDelta = delta;
+                closest = visibleCards[i];
+              }
+            }
+            setActivePillForPanel(colEl, closest.id);
+          });
+        }, { passive: true });
+      });
+
+      document.querySelectorAll('.rail-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rail = document.getElementById(btn.dataset.railTarget);
+          if (!rail) return;
+          const colEl = rail.closest('.col-panel');
+          if (!colEl) return;
+          const visibleCards = Array.from(rail.querySelectorAll('.app-card:not(.search-hidden)'));
+          if (visibleCards.length <= 1) return;
+
+          const dir = Number(btn.dataset.dir) || 1;
+          const activePill = colEl.querySelector('.jump-pill.active');
+          let idx = activePill
+            ? visibleCards.findIndex(c => c.id === activePill.dataset.target)
+            : 0;
+          if (idx < 0) idx = 0;
+
+          const nextIdx = (idx + dir + visibleCards.length) % visibleCards.length;
+          scrollToCard(colEl, visibleCards[nextIdx], true);
+        });
+      });
+
+      /* =========================================
+         4. VIEW FILTER + LIVE SEARCH
          ========================================= */
       const splitGrid = document.getElementById('splitGrid');
       const colHobby = document.getElementById('colHobby');
@@ -1774,14 +2127,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         searchClear.classList.toggle('visible', q.length > 0);
 
         const filterColumn = (colEl) => {
-          let visibleCount = 0;
+          const rail = colEl.querySelector('.cards');
+          const visibleCards = [];
+
           colEl.querySelectorAll('.app-card').forEach(card => {
             const hay = ((card.dataset.search || '') + ' ' + card.textContent).toLowerCase();
             const match = !q || hay.includes(q);
             card.classList.toggle('search-hidden', !match);
-            if (match) visibleCount++;
+
+            const pill = colEl.querySelector(`.jump-pill[data-target="${card.id}"]`);
+            if (pill) pill.classList.toggle('search-hidden', !match);
+
+            if (match) visibleCards.push(card);
           });
-          return visibleCount;
+
+          if (rail) {
+            rail.classList.toggle('one-visible', visibleCards.length === 1);
+            if (visibleCards.length > 0) {
+              const activePill = colEl.querySelector('.jump-pill.active:not(.search-hidden)');
+              if (!activePill) {
+                scrollToCard(colEl, visibleCards[0], false);
+              }
+            }
+          }
+
+          return visibleCards.length;
         };
 
         const hobbyMatches = filterColumn(colHobby);
@@ -1817,9 +2187,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       emptyResetBtn.addEventListener('click', clearSearch);
 
       /* =========================================
-         4. CARD MINI-TESTERS
+         5. CARD MINI-TESTERS
          ========================================= */
-      // 4A. Pup Tester
+      // 5A. Pup Tester
       let streak = 6;
       document.getElementById('pupLogBtn').addEventListener('click', () => {
         streak += 1;
@@ -1832,7 +2202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('pupReadout').textContent = `Status: Ready to log today`;
       });
 
-      // 4B. PDF GW Tester
+      // 5B. PDF-GW Tester
       const pdfBtns = [
         document.getElementById('pdfCropBtn'),
         document.getElementById('pdfSignBtn'),
@@ -1846,7 +2216,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         });
       });
 
-      // 4C. CourtGW Tester
+      // 5C. LariGW Tester
+      document.getElementById('lariDistBtn').addEventListener('click', () => {
+        lariDistIdx = (lariDistIdx + 1) % lariDistances.length;
+        renderLariPreview();
+      });
+      document.getElementById('lariLoopBtn').addEventListener('click', () => {
+        lariTwoWay = !lariTwoWay;
+        renderLariPreview();
+      });
+
+      // 5D. CourtGW Tester
       let scoreA = 14, scoreB = 12;
       const players = ['Treven', 'Alvin', 'Raka', 'Kevin', 'Dimas', 'Bima'];
       document.getElementById('courtPtBtn').addEventListener('click', () => {
@@ -1869,7 +2249,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       gearWeightBtn.addEventListener('click', () => setGearTab('weight'));
       gearBalanceBtn.addEventListener('click', () => setGearTab('balance'));
 
-      // 4D. StockGW Tester
+      // 5E. GateGW Tester
+      document.getElementById('gateStepBtn').addEventListener('click', () => {
+        gateStage = (gateStage + 1) % gateStages.en.length;
+        renderGatePreview();
+      });
+      document.getElementById('gateResetBtn').addEventListener('click', () => {
+        gateStage = 0;
+        renderGatePreview();
+      });
+
+      // 5F. StockGW Tester
       let beans = 1000, milk = 1000;
       document.getElementById('stockSellBtn').addEventListener('click', () => {
         if (beans >= 18 && milk >= 150) {
@@ -1886,7 +2276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('stockLevel').textContent = `Beans: 1,000g · Milk: 1,000ml`;
       });
 
-      // 4E. ResiGW Tester
+      // 5G. ResiGW Tester
       let resiTimer = null;
       let resiSec = 0;
       document.getElementById('resiScanBtn').addEventListener('click', () => {
@@ -1908,7 +2298,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('resiLog').textContent = `Clip (${resiSec}s) synced to Google Drive`;
       });
 
-      // 4F. Custom App / Utility Builder
+      // 5H. Custom App / Utility Builder
       const customChips = document.getElementById('customChips');
       const customCount = document.getElementById('customCount');
       function updateCustomCount() {
@@ -1930,7 +2320,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       });
 
       /* =========================================
-         5. INQUIRY FORM SUBMIT
+         6. INQUIRY FORM SUBMIT
          ========================================= */
       document.getElementById('inquiryForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1967,7 +2357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       });
 
       /* =========================================
-         6. WALKING PIXEL DUCK PET + MAIN LOOP
+         7. WALKING PIXEL DUCK PET + MAIN LOOP
          ========================================= */
       const duckLane = document.getElementById('duckLane');
       const duckPet = document.getElementById('duckPet');
@@ -1983,6 +2373,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         duckBubble.classList.add('show');
         clearTimeout(bubbleTimer);
         bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1300);
+      });
+
+      window.addEventListener('pagehide', () => {
+        clearInterval(resiTimer);
+        clearTimeout(bubbleTimer);
       });
 
       let lastTime = performance.now();

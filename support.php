@@ -5,19 +5,8 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-
-// Saweria Configuration:
-// 1. Official Saweria widget QR (includes Saweria mascot in the center)
-$saweriaWidgetQr = 'https://saweria.co/widgets/qr?streamKey=cc6b07a2962aba84f4eb364f8039900c';
-
-// 2. Optional: Paste your public Saweria page URL (e.g. 'https://saweria.co/yourname')
-//    to automatically switch to a plain, logo-free QR code + direct "Open Saweria" button.
-$saweriaPageUrl = '';
-
-$hasCustomUrl = trim($saweriaPageUrl) !== '';
-$qrImageSrc = $hasCustomUrl
-    ? 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&color=111215&bgcolor=FFFFFF&data=' . rawurlencode(trim($saweriaPageUrl))
-    : $saweriaWidgetQr;
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -25,9 +14,9 @@ $qrImageSrc = $hasCustomUrl
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>SUPPORT // ONLYVEN — Treven</title>
-  <meta name="description" content="Optional zero-pressure support page for ONLYVEN // APPS & UTILITIES by Treven (@trvn___)." />
+  <meta name="description" content="Supporter page (Coming Soon) for ONLYVEN // APPS & UTILITIES by Treven (@trvn___)." />
   <meta property="og:title" content="SUPPORT // ONLYVEN" />
-  <meta property="og:description" content="100% optional tip jar for domain renewals, hosting, and late-night coffee. All Hobby apps stay free." />
+  <meta property="og:description" content="Supporter options coming soon. All Hobby web apps and browser mini-games stay free." />
   <meta property="og:url" content="https://onlyven.click/support.php" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0C0E'/%3E%3Ccircle cx='11' cy='16' r='4' fill='%2310B981'/%3E%3Ccircle cx='21' cy='16' r='4' fill='%23FF4D00'/%3E%3C/svg%3E" />
@@ -323,8 +312,8 @@ $qrImageSrc = $hasCustomUrl
       border-color: var(--border-strong);
     }
 
-    /* QR Display Box (Crisp White Frame for Instant Mobile Scan) */
-    .qr-panel {
+    /* Coming Soon Status Panel */
+    .status-panel {
       background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -333,9 +322,9 @@ $qrImageSrc = $hasCustomUrl
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 10px;
+      gap: 12px;
     }
-    .qr-header {
+    .status-header {
       width: 100%;
       display: flex;
       align-items: center;
@@ -345,28 +334,48 @@ $qrImageSrc = $hasCustomUrl
       font-weight: 700;
       color: var(--ink-muted);
     }
-    .qr-frame {
-      width: 216px;
-      height: 216px;
-      padding: 12px;
-      background: #FFFFFF;
+    .status-box {
+      width: 100%;
+      min-height: 176px;
+      padding: 20px 16px;
+      background: var(--surface-sub);
+      border: 1px dashed var(--border-strong);
       border-radius: 8px;
-      border: 1px solid #E5E7EB;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      gap: 10px;
     }
-    .qr-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--hobby) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--hobby) 45%, transparent);
+      color: var(--hobby);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
     }
-    .qr-caption {
+    .status-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--hobby);
+    }
+    .status-heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .status-caption {
       font-family: var(--font-mono);
       font-size: 10.5px;
-      line-height: 1.45;
+      line-height: 1.5;
       color: var(--ink-muted);
     }
 
@@ -483,47 +492,38 @@ $qrImageSrc = $hasCustomUrl
         <div class="wrap">
           <div class="support-card">
             <div>
-              <div class="eyebrow" data-i18n="sup.eyebrow">SUPPORT // ZERO PRESSURE</div>
-              <h1 class="support-title" data-i18n="sup.title">Chip In If You Want</h1>
+              <div class="eyebrow" data-i18n="sup.eyebrow">SUPPORT // COMING SOON</div>
+              <h1 class="support-title" data-i18n="sup.title">Supporter Page Coming Soon</h1>
               <p class="support-body" data-i18n="sup.body">
-                Find Pup, PDF GW, CourtGW, or the browser mini-games useful? If you ever feel like chipping in for domain renewals, hosting, or late-night coffee, you can scan the Saweria QR here.
+                Enjoying Pup, PDF-GW, LariGW, CourtGW, GateGW, or the browser mini-games? Direct supporter options are currently being set up and will be available here soon.
               </p>
 
               <div class="support-promise" data-i18n="sup.promise">
-                100% optional. Everything on the Hobby side stays free whether you donate or not—just using the tools or sharing them with a friend already helps a ton.
+                100% optional, always. Everything on the Hobby side stays free—using the tools, sharing feedback, or telling a friend already helps a ton.
               </div>
 
               <div class="support-actions">
-                <?php if ($hasCustomUrl): ?>
-                  <a
-                    href="<?= htmlspecialchars(trim($saweriaPageUrl), ENT_QUOTES, 'UTF-8') ?>"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn-primary"
-                    data-i18n="sup.openLink"
-                  >Open Saweria ↗</a>
-                <?php endif; ?>
-                <a href="./" class="btn-secondary" data-i18n="sup.backBtn">← Back to Workbench</a>
+                <a href="./" class="btn-primary" data-i18n="sup.backBtn">← Back to Workbench</a>
+                <a href="https://instagram.com/trvn___" target="_blank" rel="noopener noreferrer" class="btn-secondary">DM @trvn___ ↗</a>
               </div>
             </div>
 
-            <div class="qr-panel">
-              <div class="qr-header">
-                <span>SAWERIA</span>
-                <span>QRIS / E-WALLET</span>
+            <div class="status-panel">
+              <div class="status-header">
+                <span>SUPPORTER</span>
+                <span data-i18n="sup.statusLabel">STATUS</span>
               </div>
 
-              <div class="qr-frame">
-                <img
-                  src="<?= htmlspecialchars($qrImageSrc, ENT_QUOTES, 'UTF-8') ?>"
-                  alt="Saweria QR Code"
-                  loading="eager"
-                />
+              <div class="status-box">
+                <span class="status-pill">
+                  <span class="status-pulse"></span>
+                  <span data-i18n="sup.badge">COMING SOON</span>
+                </span>
+                <div class="status-heading" data-i18n="sup.boxTitle">Setting Things Up</div>
+                <p class="status-caption" data-i18n="sup.boxCaption">
+                  Tip &amp; supporter channels are being prepared. No account or payment is ever required to use the Hobby tools.
+                </p>
               </div>
-
-              <p class="qr-caption" data-i18n="sup.qrCaption">
-                Scan with QRIS, GoPay, OVO, DANA, ShopeePay, or mobile banking.
-              </p>
             </div>
           </div>
         </div>
@@ -721,24 +721,28 @@ $qrImageSrc = $hasCustomUrl
       const dict = {
         en: {
           'nav.back': '← APPS',
-          'sup.eyebrow': 'SUPPORT // ZERO PRESSURE',
-          'sup.title': 'Chip In If You Want',
-          'sup.body': 'Find Pup, PDF GW, CourtGW, or the browser mini-games useful? If you ever feel like chipping in for domain renewals, hosting, or late-night coffee, you can scan the Saweria QR here.',
-          'sup.promise': '100% optional. Everything on the Hobby side stays free whether you donate or not—just using the tools or sharing them with a friend already helps a ton.',
-          'sup.openLink': 'Open Saweria ↗',
+          'sup.eyebrow': 'SUPPORT // COMING SOON',
+          'sup.title': 'Supporter Page Coming Soon',
+          'sup.body': 'Enjoying Pup, PDF-GW, LariGW, CourtGW, GateGW, or the browser mini-games? Direct supporter options are currently being set up and will be available here soon.',
+          'sup.promise': '100% optional, always. Everything on the Hobby side stays free—using the tools, sharing feedback, or telling a friend already helps a ton.',
           'sup.backBtn': '← Back to Workbench',
-          'sup.qrCaption': 'Scan with QRIS, GoPay, OVO, DANA, ShopeePay, or mobile banking.',
+          'sup.statusLabel': 'STATUS',
+          'sup.badge': 'COMING SOON',
+          'sup.boxTitle': 'Setting Things Up',
+          'sup.boxCaption': 'Tip & supporter channels are being prepared. No account or payment is ever required to use the Hobby tools.',
           'footer.home': 'HOME'
         },
         id: {
           'nav.back': '← APLIKASI',
-          'sup.eyebrow': 'DUKUNG // TANPA PAKSAAN',
-          'sup.title': 'Traktir Kopi Jika Berkenan',
-          'sup.body': 'Merasa Pup, PDF GW, CourtGW, atau mini-game di sini membantu? Kalau ingin ikut patungan perpanjang domain, hosting, atau kopi begadang, silakan scan QR Saweria di samping.',
-          'sup.promise': '100% opsional. Semua aplikasi di sisi Hobby tetap gratis selamanya—cukup memakai atau membagikannya ke teman saja sudah sangat membantu.',
-          'sup.openLink': 'Buka Saweria ↗',
+          'sup.eyebrow': 'DUKUNG // SEGERA HADIR',
+          'sup.title': 'Halaman Supporter Segera Hadir',
+          'sup.body': 'Suka dengan Pup, PDF-GW, LariGW, CourtGW, GateGW, atau mini-game di sini? Opsi dukungan langsung sedang disiapkan dan akan segera hadir di halaman ini.',
+          'sup.promise': '100% opsional, selamanya. Semua aplikasi di sisi Hobby tetap gratis—memakai alatnya, memberi masukan, atau membagikannya ke teman sudah sangat membantu.',
           'sup.backBtn': '← Kembali ke Halaman Utama',
-          'sup.qrCaption': 'Scan lewat QRIS, GoPay, OVO, DANA, ShopeePay, atau mobile banking.',
+          'sup.statusLabel': 'STATUS',
+          'sup.badge': 'SEGERA HADIR',
+          'sup.boxTitle': 'Sedang Disiapkan',
+          'sup.boxCaption': 'Jalur dukungan & traktiran masih disiapkan. Tidak perlu akun atau pembayaran apa pun untuk memakai aplikasi Hobby.',
           'footer.home': 'BERANDA'
         }
       };
@@ -773,6 +777,10 @@ $qrImageSrc = $hasCustomUrl
         duckBubble.classList.add('show');
         clearTimeout(bubbleTimer);
         bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1300);
+      });
+
+      window.addEventListener('pagehide', () => {
+        clearTimeout(bubbleTimer);
       });
 
       let lastTime = performance.now();
