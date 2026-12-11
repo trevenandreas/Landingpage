@@ -16,7 +16,7 @@ header('Pragma: no-cache');
   <title>SUPPORT // ONLYVEN — Treven</title>
   <meta name="description" content="Supporter page (Coming Soon) for ONLYVEN // APPS & UTILITIES by Treven (@trvn___)." />
   <meta property="og:title" content="SUPPORT // ONLYVEN" />
-  <meta property="og:description" content="Supporter options coming soon. All Hobby web apps and browser mini-games stay free." />
+  <meta property="og:description" content="Supporter options coming soon. All Hobby web apps, Android tools, and browser mini-games stay free." />
   <meta property="og:url" content="https://onlyven.click/support.php" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0C0E'/%3E%3Ccircle cx='11' cy='16' r='4' fill='%2310B981'/%3E%3Ccircle cx='21' cy='16' r='4' fill='%23FF4D00'/%3E%3C/svg%3E" />
@@ -26,7 +26,7 @@ header('Pragma: no-cache');
   <style>
     :root {
       --bg: #F6F6F3;
-      --surface: rgba(255, 255, 255, 0.88);
+      --surface: rgba(255, 255, 255, 0.9);
       --surface-solid: #FFFFFF;
       --surface-sub: #F0EFEA;
       --ink: #111215;
@@ -44,7 +44,7 @@ header('Pragma: no-cache');
 
     [data-theme="dark"] {
       --bg: #0B0C0E;
-      --surface: rgba(18, 20, 24, 0.86);
+      --surface: rgba(18, 20, 24, 0.88);
       --surface-solid: #121418;
       --surface-sub: #181B20;
       --ink: #F1F2F4;
@@ -117,7 +117,7 @@ header('Pragma: no-cache');
       position: sticky;
       top: 0;
       z-index: 50;
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
@@ -126,7 +126,7 @@ header('Pragma: no-cache');
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 58px;
+      height: 54px;
       gap: 8px;
     }
 
@@ -163,7 +163,7 @@ header('Pragma: no-cache');
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 32px;
+      height: 30px;
       padding: 0 10px;
       background: var(--surface-solid);
       border: 1px solid var(--border);
@@ -183,14 +183,14 @@ header('Pragma: no-cache');
 
     .lang-group {
       display: inline-flex;
-      height: 32px;
+      height: 30px;
       padding: 2px;
       background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: 6px;
     }
     .lang-btn {
-      height: 26px;
+      height: 24px;
       padding: 0 7px;
       border: none;
       border-radius: 4px;
@@ -280,7 +280,7 @@ header('Pragma: no-cache');
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 36px;
+      height: 34px;
       padding: 0 14px;
       border-radius: 6px;
       background: var(--hobby);
@@ -296,7 +296,7 @@ header('Pragma: no-cache');
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 36px;
+      height: 34px;
       padding: 0 14px;
       border-radius: 6px;
       background: var(--surface-solid);
@@ -383,7 +383,7 @@ header('Pragma: no-cache');
     .duck-lane {
       position: relative;
       width: 100%;
-      height: 68px;
+      height: 64px;
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       background: color-mix(in srgb, var(--surface-solid) 72%, transparent);
@@ -431,7 +431,7 @@ header('Pragma: no-cache');
 
     /* Footer */
     .footer {
-      padding: 22px 0 32px;
+      padding: 20px 0 30px;
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--ink-muted);
@@ -495,7 +495,7 @@ header('Pragma: no-cache');
               <div class="eyebrow" data-i18n="sup.eyebrow">SUPPORT // COMING SOON</div>
               <h1 class="support-title" data-i18n="sup.title">Supporter Page Coming Soon</h1>
               <p class="support-body" data-i18n="sup.body">
-                Enjoying Pup, PDF-GW, LariGW, CourtGW, GateGW, or the browser mini-games? Direct supporter options are currently being set up and will be available here soon.
+                Enjoying Pup, PDF-GW, LariGW, CourtGW, PakaianGW, MemoGW, GateGW, or the browser mini-games? Direct supporter options are currently being prepared and will be available here soon.
               </p>
 
               <div class="support-promise" data-i18n="sup.promise">
@@ -723,7 +723,7 @@ header('Pragma: no-cache');
           'nav.back': '← APPS',
           'sup.eyebrow': 'SUPPORT // COMING SOON',
           'sup.title': 'Supporter Page Coming Soon',
-          'sup.body': 'Enjoying Pup, PDF-GW, LariGW, CourtGW, GateGW, or the browser mini-games? Direct supporter options are currently being set up and will be available here soon.',
+          'sup.body': 'Enjoying Pup, PDF-GW, LariGW, CourtGW, PakaianGW, MemoGW, GateGW, or the browser mini-games? Direct supporter options are currently being prepared and will be available here soon.',
           'sup.promise': '100% optional, always. Everything on the Hobby side stays free—using the tools, sharing feedback, or telling a friend already helps a ton.',
           'sup.backBtn': '← Back to Workbench',
           'sup.statusLabel': 'STATUS',
@@ -736,7 +736,7 @@ header('Pragma: no-cache');
           'nav.back': '← APLIKASI',
           'sup.eyebrow': 'DUKUNG // SEGERA HADIR',
           'sup.title': 'Halaman Supporter Segera Hadir',
-          'sup.body': 'Suka dengan Pup, PDF-GW, LariGW, CourtGW, GateGW, atau mini-game di sini? Opsi dukungan langsung sedang disiapkan dan akan segera hadir di halaman ini.',
+          'sup.body': 'Suka dengan Pup, PDF-GW, LariGW, CourtGW, PakaianGW, MemoGW, GateGW, atau mini-game di sini? Opsi dukungan langsung sedang disiapkan dan akan segera hadir di halaman ini.',
           'sup.promise': '100% opsional, selamanya. Semua aplikasi di sisi Hobby tetap gratis—memakai alatnya, memberi masukan, atau membagikannya ke teman sudah sangat membantu.',
           'sup.backBtn': '← Kembali ke Halaman Utama',
           'sup.statusLabel': 'STATUS',
