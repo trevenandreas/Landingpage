@@ -1,6 +1,6 @@
 <?php
-declare(strict_types=1);
-
+header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -13,10 +13,10 @@ header('Pragma: no-cache');
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>SUPPORT // ONLYVEN — Treven</title>
-  <meta name="description" content="Supporter page (Coming Soon) for ONLYVEN // APPS & UTILITIES by Treven (@trvn___)." />
-  <meta property="og:title" content="SUPPORT // ONLYVEN" />
-  <meta property="og:description" content="Supporter options coming soon. All Hobby web apps, Android tools, and browser mini-games stay free." />
+  <title>BUY ME A COFFEE // ONLYVEN — Treven</title>
+  <meta name="description" content="Buy Me a Coffee supporter page (Coming Soon) for ONLYVEN // APPS & UTILITIES by Treven (@trvn___)." />
+  <meta property="og:title" content="BUY ME A COFFEE // ONLYVEN" />
+  <meta property="og:description" content="Buy Me a Coffee support coming soon. All Hobby web apps, Android tools, and browser mini-games stay free." />
   <meta property="og:url" content="https://onlyven.click/support.php" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0C0E'/%3E%3Ccircle cx='11' cy='16' r='4' fill='%2310B981'/%3E%3Ccircle cx='21' cy='16' r='4' fill='%23FF4D00'/%3E%3C/svg%3E" />
@@ -26,7 +26,7 @@ header('Pragma: no-cache');
   <style>
     :root {
       --bg: #F6F6F3;
-      --surface: rgba(255, 255, 255, 0.9);
+      --surface: rgba(255, 255, 255, 0.92);
       --surface-solid: #FFFFFF;
       --surface-sub: #F0EFEA;
       --ink: #111215;
@@ -35,6 +35,7 @@ header('Pragma: no-cache');
       --border-strong: #B8B5AA;
       --hobby: #0D9488;
       --work: #EA580C;
+      --coffee: #D97706;
       --dot-rgb: 17, 18, 21;
       --dot-active-rgb: 234, 88, 12;
       --radius: 10px;
@@ -44,7 +45,7 @@ header('Pragma: no-cache');
 
     [data-theme="dark"] {
       --bg: #0B0C0E;
-      --surface: rgba(18, 20, 24, 0.88);
+      --surface: rgba(18, 20, 24, 0.9);
       --surface-solid: #121418;
       --surface-sub: #181B20;
       --ink: #F1F2F4;
@@ -53,17 +54,16 @@ header('Pragma: no-cache');
       --border-strong: #343A46;
       --hobby: #10B981;
       --work: #FF5500;
+      --coffee: #F59E0B;
       --dot-rgb: 241, 242, 244;
       --dot-active-rgb: 255, 85, 0;
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
+      width: 100%;
+      max-width: 100%;
       min-height: 100vh;
       background-color: var(--bg);
       color: var(--ink);
@@ -73,9 +73,7 @@ header('Pragma: no-cache');
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    button {
-      touch-action: manipulation;
-    }
+    button { touch-action: manipulation; }
 
     #dotCanvas {
       position: fixed;
@@ -89,35 +87,32 @@ header('Pragma: no-cache');
     .app-shell {
       position: relative;
       z-index: 1;
+      width: 100%;
+      max-width: 100%;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
 
-    main {
-      flex: 1;
-    }
+    main { flex: 1; }
 
     .wrap {
       width: 100%;
       max-width: 1200px;
       margin: 0 auto;
-      padding-left: 16px;
-      padding-right: 16px;
+      padding-left: 14px;
+      padding-right: 14px;
     }
     @media (min-width: 768px) {
-      .wrap {
-        padding-left: 32px;
-        padding-right: 32px;
-      }
+      .wrap { padding-left: 32px; padding-right: 32px; }
     }
 
-    /* Top Navigation */
+    /* Topbar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
@@ -128,12 +123,13 @@ header('Pragma: no-cache');
       justify-content: space-between;
       height: 54px;
       gap: 8px;
+      min-width: 0;
     }
-
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
+      min-width: 0;
       text-decoration: none;
       color: var(--ink);
       font-family: var(--font-mono);
@@ -141,8 +137,6 @@ header('Pragma: no-cache');
       font-weight: 700;
       letter-spacing: 0.05em;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .brand-dot {
       width: 8px;
@@ -152,18 +146,15 @@ header('Pragma: no-cache');
       background: var(--hobby);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--hobby) 22%, transparent);
     }
+    .brand-long { display: none; }
+    @media (min-width: 560px) { .brand-long { display: inline; } }
 
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .pill-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 30px;
+      height: 32px;
       padding: 0 10px;
       background: var(--surface-solid);
       border: 1px solid var(--border);
@@ -177,20 +168,18 @@ header('Pragma: no-cache');
       white-space: nowrap;
       transition: border-color 0.15s ease;
     }
-    .pill-btn:hover {
-      border-color: var(--border-strong);
-    }
+    .pill-btn:hover { border-color: var(--border-strong); }
 
     .lang-group {
       display: inline-flex;
-      height: 30px;
+      height: 32px;
       padding: 2px;
       background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: 6px;
     }
     .lang-btn {
-      height: 24px;
+      height: 26px;
       padding: 0 7px;
       border: none;
       border-radius: 4px;
@@ -201,20 +190,11 @@ header('Pragma: no-cache');
       font-weight: 700;
       cursor: pointer;
     }
-    .lang-btn.active {
-      background: var(--ink);
-      color: var(--bg);
-    }
+    .lang-btn.active { background: var(--ink); color: var(--bg); }
 
-    /* Support Centerpiece */
-    .support-section {
-      padding: 34px 0 48px;
-    }
-    @media (min-width: 768px) {
-      .support-section {
-        padding: 48px 0 60px;
-      }
-    }
+    /* Buy Me a Coffee Card */
+    .support-section { padding: 24px 0 40px; }
+    @media (min-width: 768px) { .support-section { padding: 48px 0 60px; } }
 
     .support-card {
       max-width: 780px;
@@ -224,10 +204,10 @@ header('Pragma: no-cache');
       -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 22px;
+      padding: 18px;
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 24px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
       align-items: center;
     }
     @media (min-width: 720px) {
@@ -243,19 +223,19 @@ header('Pragma: no-cache');
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.06em;
-      color: var(--hobby);
+      color: var(--coffee);
       margin-bottom: 6px;
     }
     .support-title {
-      font-size: clamp(1.5rem, 3.2vw, 2rem);
+      font-size: clamp(1.45rem, 4vw, 2rem);
       font-weight: 700;
       letter-spacing: -0.03em;
       line-height: 1.15;
     }
     .support-body {
       margin-top: 12px;
-      font-size: 14px;
-      line-height: 1.6;
+      font-size: 13.5px;
+      line-height: 1.58;
       color: var(--ink-muted);
     }
     .support-promise {
@@ -271,7 +251,7 @@ header('Pragma: no-cache');
     }
 
     .support-actions {
-      margin-top: 18px;
+      margin-top: 16px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -280,7 +260,7 @@ header('Pragma: no-cache');
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 34px;
+      height: 36px;
       padding: 0 14px;
       border-radius: 6px;
       background: var(--hobby);
@@ -296,7 +276,7 @@ header('Pragma: no-cache');
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 34px;
+      height: 36px;
       padding: 0 14px;
       border-radius: 6px;
       background: var(--surface-solid);
@@ -308,12 +288,11 @@ header('Pragma: no-cache');
       text-decoration: none;
       cursor: pointer;
     }
-    .btn-secondary:hover {
-      border-color: var(--border-strong);
-    }
+    .btn-secondary:hover { border-color: var(--border-strong); }
 
     /* Coming Soon Status Panel */
     .status-panel {
+      min-width: 0;
       background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -336,8 +315,8 @@ header('Pragma: no-cache');
     }
     .status-box {
       width: 100%;
-      min-height: 176px;
-      padding: 20px 16px;
+      min-height: 168px;
+      padding: 18px 14px;
       background: var(--surface-sub);
       border: 1px dashed var(--border-strong);
       border-radius: 8px;
@@ -353,9 +332,9 @@ header('Pragma: no-cache');
       gap: 7px;
       padding: 5px 11px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--hobby) 14%, transparent);
-      border: 1px solid color-mix(in srgb, var(--hobby) 45%, transparent);
-      color: var(--hobby);
+      background: color-mix(in srgb, var(--coffee) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--coffee) 45%, transparent);
+      color: var(--coffee);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
@@ -365,13 +344,9 @@ header('Pragma: no-cache');
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--hobby);
+      background: var(--coffee);
     }
-    .status-heading {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ink);
-    }
+    .status-heading { font-size: 15px; font-weight: 700; color: var(--ink); }
     .status-caption {
       font-family: var(--font-mono);
       font-size: 10.5px;
@@ -383,7 +358,7 @@ header('Pragma: no-cache');
     .duck-lane {
       position: relative;
       width: 100%;
-      height: 64px;
+      height: 62px;
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       background: color-mix(in srgb, var(--surface-solid) 72%, transparent);
@@ -400,14 +375,8 @@ header('Pragma: no-cache');
       -webkit-user-select: none;
       will-change: transform;
     }
-    .duck-pet svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .duck-pet.flip svg {
-      transform: scaleX(-1);
-    }
+    .duck-pet svg { width: 100%; height: 100%; display: block; }
+    .duck-pet.flip svg { transform: scaleX(-1); }
     .duck-bubble {
       position: absolute;
       bottom: 38px;
@@ -425,42 +394,17 @@ header('Pragma: no-cache');
       pointer-events: none;
       transition: opacity 0.15s ease;
     }
-    .duck-bubble.show {
-      opacity: 1;
-    }
+    .duck-bubble.show { opacity: 1; }
 
     /* Footer */
-    .footer {
-      padding: 20px 0 30px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-    .footer-inner {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .footer { padding: 20px 0 30px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+    .footer-inner { display: flex; flex-direction: column; gap: 10px; }
     @media (min-width: 640px) {
-      .footer-inner {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
+      .footer-inner { flex-direction: row; align-items: center; justify-content: space-between; }
     }
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-    .footer-links a {
-      color: var(--ink);
-      text-decoration: none;
-      font-weight: 700;
-    }
-    .footer-links a:hover {
-      color: var(--work);
-    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
+    .footer-links a { color: var(--ink); text-decoration: none; font-weight: 700; }
+    .footer-links a:hover { color: var(--work); }
   </style>
 </head>
 <body>
@@ -471,17 +415,15 @@ header('Pragma: no-cache');
       <div class="wrap topbar-inner">
         <a href="./" class="brand">
           <span class="brand-dot"></span>
-          <span>ONLYVEN // APPS &amp; UTILITIES</span>
+          <span>ONLYVEN<span class="brand-long"> // APPS &amp; UTILITIES</span></span>
         </a>
 
         <div class="nav-actions">
           <a href="./" class="pill-btn" data-i18n="nav.back">← APPS</a>
-
           <div class="lang-group" role="group" aria-label="Language">
             <button type="button" class="lang-btn active" data-lang="en">EN</button>
             <button type="button" class="lang-btn" data-lang="id">ID</button>
           </div>
-
           <button type="button" class="pill-btn" id="themeToggle" aria-label="Toggle Theme">☀ / ☾</button>
         </div>
       </div>
@@ -492,10 +434,10 @@ header('Pragma: no-cache');
         <div class="wrap">
           <div class="support-card">
             <div>
-              <div class="eyebrow" data-i18n="sup.eyebrow">SUPPORT // COMING SOON</div>
-              <h1 class="support-title" data-i18n="sup.title">Supporter Page Coming Soon</h1>
+              <div class="eyebrow" data-i18n="sup.eyebrow">BUY ME A COFFEE // COMING SOON</div>
+              <h1 class="support-title" data-i18n="sup.title">Buy Me a Coffee — Coming Soon</h1>
               <p class="support-body" data-i18n="sup.body">
-                Enjoying Pup, PDF-GW, LariGW, CourtGW, PakaianGW, MemoGW, GateGW, or the browser mini-games? Direct supporter options are currently being prepared and will be available here soon.
+                Enjoying Pup, PDF-GW, LariGW, MemoGW, CourtGW, PakaianGW, or the browser mini-games? A simple Buy Me a Coffee supporter link is currently being set up and will launch here soon.
               </p>
 
               <div class="support-promise" data-i18n="sup.promise">
@@ -510,7 +452,7 @@ header('Pragma: no-cache');
 
             <div class="status-panel">
               <div class="status-header">
-                <span>SUPPORTER</span>
+                <span>BUY ME A COFFEE</span>
                 <span data-i18n="sup.statusLabel">STATUS</span>
               </div>
 
@@ -519,9 +461,9 @@ header('Pragma: no-cache');
                   <span class="status-pulse"></span>
                   <span data-i18n="sup.badge">COMING SOON</span>
                 </span>
-                <div class="status-heading" data-i18n="sup.boxTitle">Setting Things Up</div>
+                <div class="status-heading" data-i18n="sup.boxTitle">Brewing Soon ☕</div>
                 <p class="status-caption" data-i18n="sup.boxCaption">
-                  Tip &amp; supporter channels are being prepared. No account or payment is ever required to use the Hobby tools.
+                  Buy Me a Coffee tip support is currently in setup. No account or payment is ever required to use the Hobby tools.
                 </p>
               </div>
             </div>
@@ -561,9 +503,6 @@ header('Pragma: no-cache');
 
   <script>
     (function () {
-      /* =========================================
-         1. INTERACTIVE CURSOR + CLICK-RIPPLE DOTS
-         ========================================= */
       const dotCanvas = document.getElementById('dotCanvas');
       const dCtx = dotCanvas.getContext('2d');
       let cw = 0, ch = 0;
@@ -581,29 +520,14 @@ header('Pragma: no-cache');
       }
 
       window.addEventListener('resize', resizeDots);
-      window.addEventListener('mousemove', (e) => {
-        mouse.tx = e.clientX;
-        mouse.ty = e.clientY;
-      }, { passive: true });
+      window.addEventListener('mousemove', (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; }, { passive: true });
       window.addEventListener('touchmove', (e) => {
-        if (e.touches && e.touches[0]) {
-          mouse.tx = e.touches[0].clientX;
-          mouse.ty = e.touches[0].clientY;
-        }
+        if (e.touches && e.touches[0]) { mouse.tx = e.touches[0].clientX; mouse.ty = e.touches[0].clientY; }
       }, { passive: true });
-      window.addEventListener('mouseleave', () => {
-        mouse.tx = -9999;
-        mouse.ty = -9999;
-      });
+      window.addEventListener('mouseleave', () => { mouse.tx = -9999; mouse.ty = -9999; });
       window.addEventListener('pointerdown', (e) => {
         if (ripples.length >= 6) ripples.shift();
-        ripples.push({
-          x: e.clientX,
-          y: e.clientY,
-          start: performance.now(),
-          maxRadius: 290,
-          duration: 780
-        });
+        ripples.push({ x: e.clientX, y: e.clientY, start: performance.now(), maxRadius: 290, duration: 780 });
       }, { passive: true });
 
       resizeDots();
@@ -632,18 +556,11 @@ header('Pragma: no-cache');
             const p = elapsed / rp.duration;
             const eased = 1 - Math.pow(1 - p, 3);
             const fade = (1 - p) * (1 - p);
-            activeRipples.push({
-              x: rp.x,
-              y: rp.y,
-              radius: eased * rp.maxRadius,
-              band: 48,
-              fade
-            });
+            activeRipples.push({ x: rp.x, y: rp.y, radius: eased * rp.maxRadius, band: 48, fade });
           }
         }
 
         dCtx.clearRect(0, 0, cw, ch);
-
         const styles = getComputedStyle(document.documentElement);
         const dotRgb = styles.getPropertyValue('--dot-rgb').trim() || '241, 242, 244';
         const activeRgb = styles.getPropertyValue('--dot-active-rgb').trim() || '255, 85, 0';
@@ -656,9 +573,7 @@ header('Pragma: no-cache');
 
         for (let gx = startX; gx < cw + spacing; gx += spacing) {
           for (let gy = startY; gy < ch + spacing; gy += spacing) {
-            let offsetX = 0;
-            let offsetY = 0;
-            let boost = 0;
+            let offsetX = 0, offsetY = 0, boost = 0;
 
             const dx = gx - mouse.x;
             const dy = gy - mouse.y;
@@ -705,9 +620,6 @@ header('Pragma: no-cache');
         }
       }
 
-      /* =========================================
-         2. THEME & BILINGUAL (EN / ID)
-         ========================================= */
       const htmlEl = document.documentElement;
       const savedTheme = localStorage.getItem('onlyven_theme');
       if (savedTheme) htmlEl.setAttribute('data-theme', savedTheme);
@@ -721,28 +633,28 @@ header('Pragma: no-cache');
       const dict = {
         en: {
           'nav.back': '← APPS',
-          'sup.eyebrow': 'SUPPORT // COMING SOON',
-          'sup.title': 'Supporter Page Coming Soon',
-          'sup.body': 'Enjoying Pup, PDF-GW, LariGW, CourtGW, PakaianGW, MemoGW, GateGW, or the browser mini-games? Direct supporter options are currently being prepared and will be available here soon.',
+          'sup.eyebrow': 'BUY ME A COFFEE // COMING SOON',
+          'sup.title': 'Buy Me a Coffee — Coming Soon',
+          'sup.body': 'Enjoying Pup, PDF-GW, LariGW, MemoGW, CourtGW, PakaianGW, or the browser mini-games? A simple Buy Me a Coffee supporter link is currently being set up and will launch here soon.',
           'sup.promise': '100% optional, always. Everything on the Hobby side stays free—using the tools, sharing feedback, or telling a friend already helps a ton.',
           'sup.backBtn': '← Back to Workbench',
           'sup.statusLabel': 'STATUS',
           'sup.badge': 'COMING SOON',
-          'sup.boxTitle': 'Setting Things Up',
-          'sup.boxCaption': 'Tip & supporter channels are being prepared. No account or payment is ever required to use the Hobby tools.',
+          'sup.boxTitle': 'Brewing Soon ☕',
+          'sup.boxCaption': 'Buy Me a Coffee tip support is currently in setup. No account or payment is ever required to use the Hobby tools.',
           'footer.home': 'HOME'
         },
         id: {
           'nav.back': '← APLIKASI',
-          'sup.eyebrow': 'DUKUNG // SEGERA HADIR',
-          'sup.title': 'Halaman Supporter Segera Hadir',
-          'sup.body': 'Suka dengan Pup, PDF-GW, LariGW, CourtGW, PakaianGW, MemoGW, GateGW, atau mini-game di sini? Opsi dukungan langsung sedang disiapkan dan akan segera hadir di halaman ini.',
+          'sup.eyebrow': 'BUY ME A COFFEE // SEGERA HADIR',
+          'sup.title': 'Buy Me a Coffee — Segera Hadir',
+          'sup.body': 'Suka dengan Pup, PDF-GW, LariGW, MemoGW, CourtGW, PakaianGW, atau mini-game di sini? Halaman dukungan Buy Me a Coffee sedang disiapkan dan akan segera hadir di sini.',
           'sup.promise': '100% opsional, selamanya. Semua aplikasi di sisi Hobby tetap gratis—memakai alatnya, memberi masukan, atau membagikannya ke teman sudah sangat membantu.',
           'sup.backBtn': '← Kembali ke Halaman Utama',
           'sup.statusLabel': 'STATUS',
           'sup.badge': 'SEGERA HADIR',
-          'sup.boxTitle': 'Sedang Disiapkan',
-          'sup.boxCaption': 'Jalur dukungan & traktiran masih disiapkan. Tidak perlu akun atau pembayaran apa pun untuk memakai aplikasi Hobby.',
+          'sup.boxTitle': 'Segera Hadir ☕',
+          'sup.boxCaption': 'Dukungan traktir kopi (Buy Me a Coffee) sedang disiapkan. Tidak perlu akun atau pembayaran apa pun untuk memakai aplikasi Hobby.',
           'footer.home': 'BERANDA'
         }
       };
@@ -760,16 +672,10 @@ header('Pragma: no-cache');
         });
       });
 
-      /* =========================================
-         3. WALKING PIXEL DUCK PET + MAIN LOOP
-         ========================================= */
       const duckLane = document.getElementById('duckLane');
       const duckPet = document.getElementById('duckPet');
       const duckBubble = document.getElementById('duckBubble');
-      let duckX = 12;
-      let duckDir = 1;
-      let duckBob = 0;
-      let bubbleTimer = null;
+      let duckX = 12, duckDir = 1, duckBob = 0, bubbleTimer = null;
 
       duckPet.addEventListener('click', () => {
         duckDir *= -1;
@@ -779,9 +685,7 @@ header('Pragma: no-cache');
         bubbleTimer = setTimeout(() => duckBubble.classList.remove('show'), 1300);
       });
 
-      window.addEventListener('pagehide', () => {
-        clearTimeout(bubbleTimer);
-      });
+      window.addEventListener('pagehide', () => { clearTimeout(bubbleTimer); });
 
       let lastTime = performance.now();
       function frame(now) {

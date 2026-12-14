@@ -1,4 +1,6 @@
 <?php
+header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -8,6 +10,18 @@ header('Pragma: no-cache');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     header('Content-Type: application/json; charset=utf-8');
+
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+    $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? '');
+    if ($origin !== '' && $host !== '') {
+        $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+        $plainHost = preg_replace('/:\d+$/', '', $host);
+        if ($originHost !== '' && $originHost !== $plainHost) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Invalid request origin']);
+            exit;
+        }
+    }
 
     $contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
     if ($contentLength > 4096) {
@@ -21,7 +35,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         exit;
     }
 
-    $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+    $clientIp = '';
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP']) && filter_var($_SERVER['HTTP_CF_CONNECTING_IP'], FILTER_VALIDATE_IP)) {
+        $clientIp = (string)$_SERVER['HTTP_CF_CONNECTING_IP'];
+    } elseif (!empty($_SERVER['REMOTE_ADDR']) && filter_var($_SERVER['REMOTE_ADDR'], FILTER_VALIDATE_IP)) {
+        $clientIp = (string)$_SERVER['REMOTE_ADDR'];
+    } else {
+        $clientIp = 'unknown';
+    }
+
+    $ipHash = hash('sha256', $clientIp);
     $rateFile = rtrim(sys_get_temp_dir(), '/\\') . '/onlyven_rl_' . substr($ipHash, 0, 24) . '.txt';
     $now = time();
     if (is_file($rateFile)) {
@@ -54,7 +77,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         exit;
     }
 
-    $file = __DIR__ . '/messages.json';
+    $privateDir = dirname(__DIR__) . '/onlyven_private';
+    if (!is_dir($privateDir)) {
+        @mkdir($privateDir, 0750, true);
+    }
+    if (!is_dir($privateDir) || !is_writable($privateDir)) {
+        $privateDir = __DIR__ . '/.onlyven_private';
+        if (!is_dir($privateDir)) {
+            @mkdir($privateDir, 0750, true);
+        }
+    }
+
+    if (is_dir($privateDir)) {
+        $htaccess = $privateDir . '/.htaccess';
+        if (!is_file($htaccess)) {
+            @file_put_contents(
+                $htaccess,
+                "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n",
+                LOCK_EX
+            );
+        }
+        $guardIndex = $privateDir . '/index.php';
+        if (!is_file($guardIndex)) {
+            @file_put_contents($guardIndex, "<?php http_response_code(403); exit;\n", LOCK_EX);
+        }
+    }
+
+    $file = $privateDir . '/messages.json';
     $list = [];
     if (is_file($file)) {
         $raw = @file_get_contents($file);
@@ -94,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>ONLYVEN // APPS &amp; UTILITIES — Treven</title>
-  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, PDF-GW, LariGW, Minigame, CourtGW, PakaianGW, MemoGW, GateGW. Work: StockGW, ResiGW, and custom utilities." />
+  <meta name="description" content="Apps & utilities by Treven (@trvn___). Hobby: Pup, PDF-GW, LariGW, MemoGW, Minigame, CourtGW (Beta), PakaianGW (Beta), GateGW. Work: StockGW, ResiGW, and custom utilities." />
   <meta property="og:title" content="ONLYVEN // APPS & UTILITIES" />
   <meta property="og:description" content="Free personal web apps & browser mini-games alongside commercial software and custom utilities." />
   <meta property="og:url" content="https://onlyven.click/" />
@@ -115,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       --border-strong: #B8B5AA;
       --hobby: #0D9488;
       --work: #EA580C;
-      --hold: #78716C;
+      --beta: #D97706;
       --dot-rgb: 17, 18, 21;
       --dot-active-rgb: 234, 88, 12;
       --radius: 10px;
@@ -134,7 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       --border-strong: #343A46;
       --hobby: #10B981;
       --work: #FF5500;
-      --hold: #71717A;
+      --beta: #F59E0B;
       --dot-rgb: 241, 242, 244;
       --dot-active-rgb: 255, 85, 0;
     }
@@ -393,6 +442,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       cursor: pointer;
       transition: all 0.15s ease;
     }
+    @media (max-width: 399px) {
+      .filter-tab, .live-chip {
+        padding: 0 8px;
+        font-size: 10px;
+      }
+    }
     .filter-tab:hover, .live-chip:hover { color: var(--ink); border-color: var(--border-strong); }
     .filter-tab.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
     .filter-tab[data-view="hobby"].active { background: var(--hobby); border-color: var(--hobby); color: #FFFFFF; }
@@ -517,14 +572,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     }
 
     /* Cards */
-    .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
-    @media (min-width: 760px) {
+    .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-items: stretch; }
+    @media (min-width: 640px) and (max-width: 919px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 920px) {
       .split-grid.single .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .app-card {
       min-width: 0;
       max-width: 100%;
+      height: 100%;
       background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -544,8 +603,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     .card-name-group { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--hobby); }
     .status-dot.work-dot { background: var(--work); }
+    .status-dot.beta-dot { background: var(--beta); }
     .status-dot.soon-dot { background: transparent; border: 1.5px solid var(--hobby); }
-    .status-dot.hold-dot { background: var(--hold); }
     .card-name { font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
     .card-tag {
       font-family: var(--font-mono);
@@ -559,8 +618,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       white-space: nowrap;
       flex-shrink: 0;
     }
+    .card-tag.beta-tag {
+      background: color-mix(in srgb, var(--beta) 12%, var(--surface-sub));
+      border-color: color-mix(in srgb, var(--beta) 45%, var(--border));
+      color: var(--beta);
+    }
     .card-tag.soon-tag { border-color: color-mix(in srgb, var(--hobby) 45%, var(--border)); color: var(--hobby); }
-    .card-tag.hold-tag { border-color: color-mix(in srgb, var(--hold) 45%, var(--border)); color: var(--hold); }
     .card-desc { font-size: 13px; line-height: 1.5; color: var(--ink-muted); overflow-wrap: break-word; }
     .card-stack { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-muted); letter-spacing: 0.02em; overflow-wrap: break-word; }
 
@@ -744,6 +807,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
       white-space: nowrap;
     }
     .cta-hobby { background: var(--hobby); color: #FFFFFF; }
+    .cta-beta {
+      background: color-mix(in srgb, var(--beta) 15%, var(--surface-solid));
+      border: 1px solid color-mix(in srgb, var(--beta) 55%, var(--border));
+      color: var(--ink);
+    }
+    .cta-beta:hover { border-color: var(--beta); }
     .cta-work { background: var(--work); color: #FFFFFF; }
     .cta-neutral { background: var(--surface-sub); border: 1px solid var(--border); color: var(--ink); }
     .cta-soon {
@@ -772,6 +841,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
     }
     .inquiry-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .form-row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 8px; }
+    @media (max-width: 399px) {
+      .form-row { grid-template-columns: 94px minmax(0, 1fr); }
+    }
     .field-input, .field-select {
       min-width: 0;
       height: 38px;
@@ -938,7 +1010,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           </div>
 
           <div class="split-grid" id="splitGrid">
-            <!-- HOBBY (8 Apps) -->
+            <!-- HOBBY (8 Apps: 5 Live, 2 Beta, 1 Coming Soon) -->
             <div class="col-panel hobby-panel" id="colHobby">
               <div class="col-head">
                 <div>
@@ -950,8 +1022,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
               </div>
 
               <div class="cards" id="hobbyCards">
-                <!-- 1. Pup -->
-                <article class="app-card" data-status="live" data-search="pup poopals health habit tracking daily log dietary chat trophy pwa android apk free">
+                <!-- 1. Pup (LIVE) -->
+                <article class="app-card" data-status="live" data-search="pup poopals health habit tracking daily log map chat minigames sudoku 2048 sweeper trophy pwa android apk free">
                   <div class="card-body">
                     <div class="card-top">
                       <div class="card-name-group">
@@ -961,7 +1033,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                       <span class="card-tag">LIVE · PWA</span>
                     </div>
                     <p class="card-desc" data-i18n="pup.desc">
-                      Daily health &amp; habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.
+                      Daily health &amp; habit tracking PWA with a private log map, global &amp; direct chat, built-in mini-games (Sweeper, Sudoku, 2048), and a Trophy Room.
                     </p>
                     <div class="card-stack">REACT · FIREBASE · VERCEL</div>
                     <div class="preview-drawer" id="prev-pup">
@@ -989,7 +1061,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 2. PDF-GW -->
+                <!-- 2. PDF-GW (LIVE) -->
                 <article class="app-card" data-status="live" data-search="pdf gw pdf-gw pdfgw crop sign signature edit document client side offline privacy browser tool free">
                   <div class="card-body">
                     <div class="card-top">
@@ -1029,7 +1101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 3. LariGW -->
+                <!-- 3. LariGW (LIVE) -->
                 <article class="app-card" data-status="live" data-search="larigw run jog walk route generator map hazard pins photo spots group run outdoor free">
                   <div class="card-body">
                     <div class="card-top">
@@ -1068,7 +1140,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 4. Minigame -->
+                <!-- 4. MemoGW (LIVE) -->
+                <article class="app-card" data-status="live" data-search="memogw reminder alarm escalating full volume follow up check offline pwa android apk calendar free">
+                  <div class="card-body">
+                    <div class="card-top">
+                      <div class="card-name-group">
+                        <span class="status-dot" title="Live"></span>
+                        <h3 class="card-name">MemoGW</h3>
+                      </div>
+                      <span class="card-tag">LIVE · PWA</span>
+                    </div>
+                    <p class="card-desc" data-i18n="memogw.desc">
+                      Offline-first reminder app with escalating full-volume alarms, post-completion follow-up checks (1 hr &amp; next day), and calendar views.
+                    </p>
+                    <div class="card-stack">OFFLINE PWA · ALARMS · VERCEL</div>
+                    <div class="preview-drawer" id="prev-memogw">
+                      <div class="tester-box">
+                        <div class="tester-bar">
+                          <span>PREVIEW // FORCE REMINDER</span>
+                          <span id="memoStageTag">OFFLINE PWA</span>
+                        </div>
+                        <div class="tester-row">
+                          <span class="tester-readout" id="memoReadout">Alarm: Escalating Volume Armed</span>
+                          <div style="display:flex; gap:6px;">
+                            <button type="button" class="mini-btn hobby-accent" id="memoDoneBtn">Complete Task</button>
+                            <button type="button" class="mini-btn" id="memoResetBtn">Reset</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-foot">
+                    <button type="button" class="preview-toggle" data-preview="prev-memogw" aria-expanded="false">Preview ▾</button>
+                    <div class="card-right-btns">
+                      <button type="button" class="copy-link-btn" data-url="https://memogw.vercel.app/" title="Copy Link">⧉</button>
+                      <a href="https://memogw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-hobby" data-i18n="cta.openApp">Open ↗</a>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- 5. Minigame (LIVE) -->
                 <article class="app-card" data-status="live" data-search="minigame arcade sawit sweeper minesweeper ballistic range shooting lmg stress puzzle game free">
                   <div class="card-body">
                     <div class="card-top">
@@ -1137,15 +1248,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   </div>
                 </article>
 
-                <!-- 5. CourtGW -->
-                <article class="app-card" data-status="upcoming" data-search="courtgw badminton match point counter 2v2 rotation racket 3u 4u head heavy all rounder free">
+                <!-- 6. CourtGW (BETA) -->
+                <article class="app-card" data-status="beta" data-search="courtgw badminton match point counter 2v2 rotation racket 3u 4u head heavy all rounder beta testing free">
                   <div class="card-body">
                     <div class="card-top">
                       <div class="card-name-group">
-                        <span class="status-dot soon-dot" title="Coming Soon"></span>
+                        <span class="status-dot beta-dot" title="Beta Testing"></span>
                         <h3 class="card-name">CourtGW</h3>
                       </div>
-                      <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
+                      <span class="card-tag beta-tag">BETA · WEB / APK</span>
                     </div>
                     <p class="card-desc" data-i18n="courtgw.desc">
                       Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) &amp; head-balance guide.
@@ -1179,20 +1290,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <div class="card-foot">
                     <button type="button" class="preview-toggle" data-preview="prev-courtgw" aria-expanded="false">Preview ▾</button>
                     <div class="card-right-btns">
-                      <span class="card-cta cta-soon" data-i18n="cta.comingSoon">Coming Soon</span>
+                      <button type="button" class="copy-link-btn" data-url="https://courtgw.vercel.app/" title="Copy Link">⧉</button>
+                      <a href="https://courtgw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-beta" data-i18n="cta.openBeta">Try Beta ↗</a>
                     </div>
                   </div>
                 </article>
 
-                <!-- 6. PakaianGW -->
-                <article class="app-card" data-status="upcoming" data-search="pakaiangw virtual changing fitting room webcam shirt pants overlay hand gesture recording free">
+                <!-- 7. PakaianGW (BETA) -->
+                <article class="app-card" data-status="beta" data-search="pakaiangw virtual changing fitting room webcam shirt pants overlay hand gesture recording beta testing free">
                   <div class="card-body">
                     <div class="card-top">
                       <div class="card-name-group">
-                        <span class="status-dot soon-dot" title="Coming Soon"></span>
+                        <span class="status-dot beta-dot" title="Beta Testing"></span>
                         <h3 class="card-name">PakaianGW</h3>
                       </div>
-                      <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
+                      <span class="card-tag beta-tag">BETA · WEB</span>
                     </div>
                     <p class="card-desc" data-i18n="pakaiangw.desc">
                       Webcam-based virtual changing room for shirts and pants with live outfit overlays, hand-gesture triggers, and instant video recording.
@@ -1217,58 +1329,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <div class="card-foot">
                     <button type="button" class="preview-toggle" data-preview="prev-pakaiangw" aria-expanded="false">Preview ▾</button>
                     <div class="card-right-btns">
-                      <span class="card-cta cta-soon" data-i18n="cta.comingSoon">Coming Soon</span>
+                      <button type="button" class="copy-link-btn" data-url="https://pakaiangw.vercel.app/" title="Copy Link">⧉</button>
+                      <a href="https://pakaiangw.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-cta cta-beta" data-i18n="cta.openBeta">Try Beta ↗</a>
                     </div>
                   </div>
                 </article>
 
-                <!-- 7. MemoGW -->
-                <article class="app-card" data-status="upcoming" data-search="memogw reminder alarm escalating full volume follow up check offline pwa android apk calendar free">
+                <!-- 8. GateGW (COMING SOON) -->
+                <article class="app-card" data-status="upcoming" data-search="gategw proximity alert arrival check in door claim chat 24h expiry bilingual coming soon free">
                   <div class="card-body">
                     <div class="card-top">
                       <div class="card-name-group">
                         <span class="status-dot soon-dot" title="Coming Soon"></span>
-                        <h3 class="card-name">MemoGW</h3>
-                      </div>
-                      <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
-                    </div>
-                    <p class="card-desc" data-i18n="memogw.desc">
-                      Offline-first PWA &amp; Android reminder app with escalating full-volume alarms, post-completion follow-up checks (1 hr &amp; next day), and calendar views.
-                    </p>
-                    <div class="card-stack">OFFLINE PWA · ANDROID APK · ALARMS</div>
-                    <div class="preview-drawer" id="prev-memogw">
-                      <div class="tester-box">
-                        <div class="tester-bar">
-                          <span>PREVIEW // FORCE REMINDER</span>
-                          <span id="memoStageTag">OFFLINE PWA / APK</span>
-                        </div>
-                        <div class="tester-row">
-                          <span class="tester-readout" id="memoReadout">Alarm: Escalating Volume Armed</span>
-                          <div style="display:flex; gap:6px;">
-                            <button type="button" class="mini-btn hobby-accent" id="memoDoneBtn">Complete Task</button>
-                            <button type="button" class="mini-btn" id="memoResetBtn">Reset</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card-foot">
-                    <button type="button" class="preview-toggle" data-preview="prev-memogw" aria-expanded="false">Preview ▾</button>
-                    <div class="card-right-btns">
-                      <span class="card-cta cta-soon" data-i18n="cta.comingSoon">Coming Soon</span>
-                    </div>
-                  </div>
-                </article>
-
-                <!-- 8. GateGW -->
-                <article class="app-card" data-status="upcoming" data-search="gategw proximity alert arrival check in door claim chat 24h expiry bilingual on hold free">
-                  <div class="card-body">
-                    <div class="card-top">
-                      <div class="card-name-group">
-                        <span class="status-dot hold-dot" title="On Hold"></span>
                         <h3 class="card-name">GateGW</h3>
                       </div>
-                      <span class="card-tag hold-tag" data-i18n="tag.onHold">ON HOLD</span>
+                      <span class="card-tag soon-tag" data-i18n="tag.comingSoon">COMING SOON</span>
                     </div>
                     <p class="card-desc" data-i18n="gategw.desc">
                       Dual-stage proximity arrival alert &amp; gate-access map app with 24-hour auto-expiring group rooms and door-opening status claims.
@@ -1293,7 +1368,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
                   <div class="card-foot">
                     <button type="button" class="preview-toggle" data-preview="prev-gategw" aria-expanded="false">Preview ▾</button>
                     <div class="card-right-btns">
-                      <span class="card-cta cta-soon" data-i18n="cta.onHold">On Hold</span>
+                      <span class="card-cta cta-soon" data-i18n="cta.comingSoon">Coming Soon</span>
                     </div>
                   </div>
                 </article>
@@ -1645,17 +1720,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'hobby.title': 'Free Apps & Web',
           'hobby.desc': 'Personal web apps, Android tools, and browser mini-games.',
           'tag.comingSoon': 'COMING SOON',
-          'tag.onHold': 'ON HOLD',
-          'pup.desc': 'Daily health & habit tracking PWA with dietary feedback, global chat, direct messages, follower graph, and a Trophy Room achievement system.',
+          'pup.desc': 'Daily health & habit tracking PWA with a private log map, global & direct chat, built-in mini-games (Sweeper, Sudoku, 2048), and a Trophy Room.',
           'pdfgw.desc': 'Client-side PDF cropper (auto & manual), e-signature pad, and quick document editor. Runs 100% in your browser—files never touch a server.',
           'larigw.desc': 'Auto-generated & custom-drawn run, jog, and walk routes (1 km to 10 km, 1-way or 2-way), community hazard pins, photo spot tips, and Run Together meetups.',
+          'memogw.desc': 'Offline-first reminder app with escalating full-volume alarms, post-completion follow-up checks (1 hr & next day), and calendar views.',
           'minigame.desc': 'Browser arcade hub featuring two original mini-games (Sawit Sweeper & Ballistic Range) with Web Audio sound effects and live leaderboards.',
           'mg.showcaseLabel': 'GAME SHOWCASE // /MINIGAME',
           'mg.game1Sub': 'Oil-palm minesweeper with Seedling, Plantation, Estate & Custom grid tiers.',
           'mg.game2Sub': 'Shooting range with Timed, Precision, Endless & destructible LMG Stress modes.',
           'courtgw.desc': 'Badminton match point counter, skill-balanced multi-court 2v2 rotation generator (3–6 courts), and beginner racket weight (3U/4U) & head-balance guide.',
           'pakaiangw.desc': 'Webcam-based virtual changing room for shirts and pants with live outfit overlays, hand-gesture triggers, and instant video recording.',
-          'memogw.desc': 'Offline-first PWA & Android reminder app with escalating full-volume alarms, post-completion follow-up checks (1 hr & next day), and calendar views.',
           'gategw.desc': 'Dual-stage proximity arrival alert & gate-access map app with 24-hour auto-expiring group rooms and door-opening status claims.',
           'work.kicker': '02 // WORK',
           'work.title': 'Paid Apps & Utilities',
@@ -1665,9 +1739,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'custom.title': 'Custom App / Utility',
           'custom.desc': 'Need a lightweight offline POS, stock tracker, barcode workflow, or Android/browser utility tailored to your business? Configure modules below to send a spec.',
           'cta.openApp': 'Open ↗',
+          'cta.openBeta': 'Try Beta ↗',
           'cta.launchGame': 'Play →',
           'cta.comingSoon': 'Coming Soon',
-          'cta.onHold': 'On Hold',
           'cta.inquire': 'Send Spec →',
           'contact.eyebrow': 'DIRECT LINE',
           'contact.title': 'Hobby Feedback or Work Inquiry',
@@ -1698,17 +1772,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'hobby.title': 'Aplikasi & Web Gratis',
           'hobby.desc': 'Aplikasi web personal, alat Android, dan mini-game browser.',
           'tag.comingSoon': 'SEGERA HADIR',
-          'tag.onHold': 'DITUNDA',
-          'pup.desc': 'PWA pelacakan kesehatan harian dengan rekomendasi pola makan, global chat, pesan langsung, pengikut, dan Trophy Room.',
+          'pup.desc': 'PWA pelacakan kesehatan harian dengan peta log pribadi, global & direct chat, mini-game bawaan (Sweeper, Sudoku, 2048), dan Trophy Room.',
           'pdfgw.desc': 'Pemotong PDF client-side (otomatis & manual), tanda tangan digital, dan editor dokumen cepat. Berjalan 100% di browser—file tidak pernah diunggah ke server.',
           'larigw.desc': 'Pembuat rute lari, joging, dan jalan otomatis maupun gambar bebas (1 km – 10 km, 1-arah atau 2-arah), pin bahaya komunitas, spot foto, dan Run Together.',
+          'memogw.desc': 'Aplikasi pengingat offline-first dengan alarm volume penuh bertahap, cek tindak lanjut (1 jam & besok), dan tampilan kalender.',
           'minigame.desc': 'Hub arcade browser berisi dua mini-game orisinal (Sawit Sweeper & Ballistic Range) dengan efek suara Web Audio dan papan peringkat.',
           'mg.showcaseLabel': 'ETALASE GAME // /MINIGAME',
           'mg.game1Sub': 'Minesweeper sawit dengan tingkat kesulitan Seedling, Plantation, Estate & Custom.',
           'mg.game2Sub': 'Arena tembak dengan mode Timed, Precision, Endless & LMG Stress Wall.',
           'courtgw.desc': 'Penghitung skor badminton, pembagi rotasi 2v2 multi-lapangan seimbang (3–6 lapangan), dan panduan berat raket (3U/4U) serta titik berat kepala.',
           'pakaiangw.desc': 'Kamar pas virtual berbasis webcam untuk baju dan celana dengan overlay langsung, pemicu gestur tangan, dan perekam video instan.',
-          'memogw.desc': 'Aplikasi pengingat offline-first PWA & Android dengan alarm volume penuh bertahap, cek tindak lanjut (1 jam & besok), dan tampilan kalender.',
           'gategw.desc': 'Aplikasi notifikasi kedatangan berbasis jarak dua tahap dengan ruang grup otomatis terhapus 24 jam dan klaim status buka pintu.',
           'work.kicker': '02 // WORK',
           'work.title': 'Aplikasi & Utilitas Berbayar',
@@ -1718,9 +1791,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
           'custom.title': 'Custom App / Utility',
           'custom.desc': 'Butuh POS offline ringan, pencatat stok, alur barcode, atau utilitas Android/browser kustom untuk bisnis Anda? Pilih modul di bawah untuk mengirim spesifikasi.',
           'cta.openApp': 'Buka ↗',
+          'cta.openBeta': 'Coba Beta ↗',
           'cta.launchGame': 'Main →',
           'cta.comingSoon': 'Segera Hadir',
-          'cta.onHold': 'Ditunda',
           'cta.inquire': 'Kirim Spek →',
           'contact.eyebrow': 'JALUR LANGSUNG',
           'contact.title': 'Masukan Hobby atau Pertanyaan Work',
@@ -2045,7 +2118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inquiry_submit'])) {
         document.getElementById('memoReadout').textContent = 'Checked ✓ (+1 hr & Tomorrow 09:00)';
       });
       document.getElementById('memoResetBtn').addEventListener('click', () => {
-        document.getElementById('memoStageTag').textContent = 'OFFLINE PWA / APK';
+        document.getElementById('memoStageTag').textContent = 'OFFLINE PWA';
         document.getElementById('memoReadout').textContent = 'Alarm: Escalating Volume Armed';
       });
 
